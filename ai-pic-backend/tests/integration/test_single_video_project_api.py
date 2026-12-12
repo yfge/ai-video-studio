@@ -49,6 +49,7 @@ def test_single_video_project_reuses_assets_and_queues_existing_script_pipeline(
     client,
     db_session,
     monkeypatch,
+    mock_ai_service,
 ):
     user = db_session.query(User).filter(User.username == "test_admin").first()
     virtual_ip = VirtualIP(

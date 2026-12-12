@@ -21,7 +21,7 @@ router = APIRouter()
     response_model=SingleVideoProjectResponse,
     status_code=201,
 )
-async def create_single_video(
+def create_single_video(
     request: SingleVideoProjectRequest,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_active_user),

@@ -1,12 +1,16 @@
 from typing import Optional, Tuple
 
 DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-2"
+DEFAULT_CODEX_IMAGE_MODEL = "gpt-image-2.6-sunburst"
+
+DEFAULT_STUDIO_IMAGE_MODEL = f"codex:{DEFAULT_CODEX_IMAGE_MODEL}"
 
 _OPENAI_IMAGE_MODEL_ALIASES = {
     "chatgpt-img-2": DEFAULT_OPENAI_IMAGE_MODEL,
     "img-gen-2": DEFAULT_OPENAI_IMAGE_MODEL,
     "image-gen-2": DEFAULT_OPENAI_IMAGE_MODEL,
     "gpt-img-2": DEFAULT_OPENAI_IMAGE_MODEL,
+    "gpt-image-2.6": DEFAULT_CODEX_IMAGE_MODEL,
 }
 
 
@@ -21,7 +25,8 @@ def canonicalize_openai_image_model(model_id: Optional[str]) -> Optional[str]:
     if lower.startswith("dalle-"):
         return lower.replace("dalle-", "dall-e-", 1)
     if lower.startswith("gpt-img-"):
-        return lower.replace("gpt-img-", "gpt-image-", 1)
+        lower = lower.replace("gpt-img-", "gpt-image-", 1)
+        return _OPENAI_IMAGE_MODEL_ALIASES.get(lower, lower)
     return _OPENAI_IMAGE_MODEL_ALIASES.get(lower, raw)
 
 

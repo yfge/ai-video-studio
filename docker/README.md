@@ -37,6 +37,8 @@ The bootstrap script allocates worktree-specific frontend/API/nginx ports and wr
 2. `./init_env.sh dev` and fill any secrets (at minimum `SECRET_KEY`, optional AI keys). Default DB/Redis hosts match compose services.
 3. `./dev_in_docker.sh`
 
+Set `AI_FORCE_MOCK=false` and `DEEPSEEK_API_KEY` in `docker/.env` for real script generation. Set `VOLCENGINE_API_KEY` for Seedance. For Codex images, set `CODEX_HOST_AUTH_PATH` to the absolute path of the active CLI profile’s `auth.json` and `CODEX_DEFAULT_MODEL` to a Responses model supported by that account. The dev launcher mounts the file read-only for the API and worker. After renewing the host login or rotating a key, recreate those two containers with the same Compose files. The image selector offers GPT Image 2.6 Sunburst.
+
 ## Unified env entry
 
 - `./init_env.sh dev` -> writes `docker/.env` from `docker/.env.example`

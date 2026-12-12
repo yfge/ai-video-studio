@@ -6,6 +6,7 @@ from typing import Any
 
 from app.models.timeline import Timeline
 from app.schemas.timeline import TimelineClipStoryboardGenerateRequest
+from app.utils.model_utils import DEFAULT_STUDIO_IMAGE_MODEL
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -20,7 +21,7 @@ from .grid_storyboard_prompt_bridge import (
 )
 from .grid_storyboard_sheet_payload import clip_source_signature
 
-DEFAULT_CLIP_STORYBOARD_MODEL = "codex:gpt-image-2"
+DEFAULT_CLIP_STORYBOARD_MODEL = DEFAULT_STUDIO_IMAGE_MODEL
 
 
 def build_clip_storyboard_sheet_task_payload(

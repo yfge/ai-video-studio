@@ -11,6 +11,7 @@ def build_codex_image_payload(
     prompt: str,
     model: str,
     size: str,
+    image_model: str | None = None,
     reference_images: Sequence[str | Dict[str, str]] | None = None,
 ) -> Dict[str, Any]:
     content: list[dict[str, Any]] = [{"type": "input_text", "text": prompt}]
@@ -22,6 +23,8 @@ def build_codex_image_payload(
                 {"type": "input_image", "file_id": str(reference["file_id"])}
             )
     tool: dict[str, Any] = {"type": "image_generation"}
+    if image_model:
+        tool["model"] = image_model
     if size != "auto":
         tool["size"] = size
     return {

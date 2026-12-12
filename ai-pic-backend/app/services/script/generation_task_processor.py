@@ -20,6 +20,7 @@ from app.services.script.generation_task_persistence import (
     run_auto_timeline_pipeline,
 )
 from app.services.script.production_pipeline import run_production_script_generation
+from app.services.script.provider_readiness import require_script_provider
 from app.services.script.regeneration_task_helpers import update_task_status
 from app.services.script.sync_generation_payloads import split_model_provider
 from app.utils.marketing_meta import merge_marketing_meta
@@ -34,11 +35,11 @@ def process_script_generation_task(
     try:
         logger = get_logger("storyboard_image_task")
         update_task_status(db, task_id, status=TaskStatus.PROCESSING)
-        episode, story, episode_data, story_data, marketing_overrides = (
-            build_generation_task_context(db, request_dict, user_id)
-        )
+        context = build_generation_task_context(db, request_dict, user_id)
+        episode, story, episode_data, story_data, marketing_overrides = context
         prefer_provider, model_id = split_model_provider(request_dict.get("model"))
         generation_mode = request_dict.get("generation_mode") or "production"
+        require_script_provider(generation_mode, request_dict.get("model"))
         auto_timeline_pipeline = request_dict.get("auto_timeline_pipeline")
         if auto_timeline_pipeline is None:
             auto_timeline_pipeline = generation_mode == "production"
@@ -192,8 +193,7 @@ def _run_standard_scoring(generated: Dict[str, Any], score_attempt):
     try:
         return anyio.run(score_attempt, generated)
     except Exception:
-        logger = get_logger("storyboard_image_task")
-        logger.warning("生成评分/投流表失败（generate-async）", exc_info=True)
+        get_logger().warning("生成评分/投流表失败（generate-async）", exc_info=True)
         generated["agent_run"] = {
             **(generated.get("agent_run") or {}),
             "scoring_error": "failed_to_generate",

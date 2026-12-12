@@ -50,6 +50,25 @@ ARTIFACT_DIR="$ROOT_DIR/artifacts/runs/$RUN_ID"
 ENV_FILE="$DOCKER_DIR/.env.harness.$RUN_ID"
 SOURCE_ENV="$DOCKER_DIR/.env.lite.example"
 BOOTSTRAP_LOG="$ARTIFACT_DIR/bootstrap.log"
+COMPOSE_ARGS=(--project-name "$PROJECT_NAME")
+COMPOSE_FILES=(-f "$DOCKER_DIR/docker-compose.lite.yml")
+
+case "$PROVIDER_MODE" in
+  real)
+    provider_env=${HARNESS_PROVIDER_ENV_FILE:-"$DOCKER_DIR/.env"}
+    if [[ ! -r "$provider_env" ]]; then
+      echo "[bootstrap_worktree] Real providers require a readable HARNESS_PROVIDER_ENV_FILE (default docker/.env)." >&2
+      exit 2
+    fi
+    COMPOSE_ARGS+=(--env-file "$provider_env")
+    COMPOSE_FILES+=(-f "$DOCKER_DIR/docker-compose.lite.real.yml")
+    if [[ -n "${CODEX_HOST_AUTH_PATH:-}" ]] || grep -Eq '^CODEX_HOST_AUTH_PATH=[^[:space:]#]+' "$provider_env"; then
+      COMPOSE_FILES+=(-f "$DOCKER_DIR/docker-compose.lite.codex.yml")
+    fi
+    ;;
+  mock) ;;
+  *) echo "[bootstrap_worktree] Expected --provider-mode mock or real." >&2; exit 2 ;;
+esac
 
 if [[ "$MODE" != "lite" ]]; then
   echo "[bootstrap_worktree] Only lite mode is isolated in the current harness foundation." >&2
@@ -73,6 +92,7 @@ replacements = {
     "HARNESS_NGINX_PORT": nginx_port,
     "HARNESS_MODE": mode,
     "HARNESS_PROVIDER_MODE": provider_mode,
+    "AI_FORCE_MOCK": "false" if provider_mode == "real" else "true",
     "HARNESS_ENV_FILE": env_file.name,
     "NEXT_PUBLIC_API_URL": f"http://localhost:{nginx_port}",
     "NEXT_PUBLIC_HARNESS_RUN_ID": run_id,
@@ -85,6 +105,9 @@ for line in lines:
         output.append(line)
         continue
     key, _ = line.split("=", 1)
+    # Real provider values are interpolated only into the backend overlay.
+    if provider_mode == "real" and key.startswith(("OPENAI_", "CODEX_", "GOOGLE_", "DEEPSEEK_", "MINIMAX_", "VOLCENGINE_", "JIMENG_", "KELING_")):
+        continue
     if key in replacements:
         output.append(f"{key}={replacements[key]}")
         seen.add(key)
@@ -128,10 +151,7 @@ Path(artifact_dir, "manifest.json").write_text(
 PY
 
 if [[ "$NO_START" -ne 1 ]]; then
-  docker compose \
-    --project-name "$PROJECT_NAME" \
-    --env-file "$ENV_FILE" \
-    -f "$DOCKER_DIR/docker-compose.lite.yml" \
+  docker compose "${COMPOSE_ARGS[@]}" --env-file "$ENV_FILE" "${COMPOSE_FILES[@]}" \
     up -d --build 2>&1 | tee "$BOOTSTRAP_LOG"
 fi
 

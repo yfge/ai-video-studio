@@ -20,8 +20,11 @@ async function openStudio(page: Page) {
       requests.push(request.postDataJSON());
       keys.push(request.headers()["idempotency-key"]);
       return route.fulfill({
-        status: 422,
-        json: { detail: "视频描述需要补充" },
+        status: 503,
+        json: {
+          error: "EXTERNAL_SERVICE_ERROR",
+          message: "当前没有可用的文本提供方",
+        },
       });
     }
     if (path === "/api/v1/workbench/summary")
@@ -68,11 +71,12 @@ for (const width of [1440, 390]) {
     await expect(page.getByLabel("出镜角色")).toHaveValue("5");
     await expect(page).toHaveURL(/\/stories$/);
     await prompt.fill("北辰在海边试唱新歌");
-    await page.getByLabel("视频时长").selectOption("30");
+    const seconds = width === 390 ? 15 : 30;
+    await page.getByLabel("视频时长").selectOption(String(seconds));
     const submit = page.getByRole("button", { name: "创建并生成剧本" });
     await expect(submit).toBeEnabled();
     await submit.click();
-    await expect(page.getByText("视频描述需要补充")).toBeVisible();
+    await expect(page.getByText("当前没有可用的文本提供方")).toBeVisible();
     await expect(prompt).toHaveValue("北辰在海边试唱新歌");
     await capture("create-error");
     await submit.click();
@@ -92,7 +96,7 @@ for (const width of [1440, 390]) {
     expect(requests[0]).toEqual(
       expect.objectContaining({
         virtual_ip_id: 5,
-        duration_seconds: 30,
+        duration_seconds: seconds,
         prompt: "北辰在海边试唱新歌",
       }),
     );

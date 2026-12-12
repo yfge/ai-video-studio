@@ -32,6 +32,15 @@ def mock_ai_service(monkeypatch):
     class _MockAIService:
         def __init__(self) -> None:
             class _MockAIManager:
+                def get_available_providers(self, *, model_type):
+                    from app.services.providers.base import AIModelType
+
+                    return (
+                        ["mock-provider"]
+                        if model_type == AIModelType.TEXT_GENERATION
+                        else []
+                    )
+
                 async def image_to_image(
                     self,
                     image_url: str,

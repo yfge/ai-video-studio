@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import List
 
+from app.utils.model_utils import DEFAULT_CODEX_IMAGE_MODEL
+
 from .base import AIModelType, ModelInfo
 
 DEFAULT_CODEX_TEXT_MODEL = "gpt-5.4"
-CODEX_IMAGE_MODEL_ID = "gpt-image-2"
+CODEX_IMAGE_MODEL_ID = DEFAULT_CODEX_IMAGE_MODEL
 
 
 def build_codex_models(default_model: str) -> List[ModelInfo]:
@@ -25,10 +27,10 @@ def build_codex_models(default_model: str) -> List[ModelInfo]:
         )
         for model_id in model_ids
     ]
-    models.append(
+    models.extend(
         ModelInfo(
-            model_id=CODEX_IMAGE_MODEL_ID,
-            name="GPT Image 2 (Codex)",
+            model_id=image_model,
+            name=f"{label} (Codex)",
             description=(
                 "GPT Image via the ChatGPT image_generation tool, billed to "
                 "the ChatGPT subscription"
@@ -37,6 +39,10 @@ def build_codex_models(default_model: str) -> List[ModelInfo]:
             supported_formats=["png"],
             capabilities=["text_to_image", "reference_image"],
             metadata={"auth": "codex_cli", "endpoint": "codex_responses"},
+        )
+        for image_model, label in (
+            (CODEX_IMAGE_MODEL_ID, "GPT Image 2.6 Sunburst"),
+            ("gpt-image-2", "GPT Image 2"),
         )
     )
     return models

@@ -111,6 +111,9 @@ export function WorkspaceStoryboardSceneGridPanel({
                 value={imageModel}
                 onChange={(event) => setImageModel(event.target.value)}
               >
+                <option value="codex:gpt-image-2.6-sunburst">
+                  GPT Image 2.6 Sunburst (Codex)
+                </option>
                 <option value="codex:gpt-image-2">gpt-image-2 (Codex)</option>
                 <option value="gpt-image-2">gpt-image-2 (API key)</option>
                 <option value="">默认路由</option>

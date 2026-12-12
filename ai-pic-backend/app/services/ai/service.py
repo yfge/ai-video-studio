@@ -46,5 +46,4 @@ class AIService(
 
     def _initialize_ai_manager(self):
         manager = super()._initialize_ai_manager()
-        install_codex_provider(manager)
-        return manager
+        return install_codex_provider(manager)

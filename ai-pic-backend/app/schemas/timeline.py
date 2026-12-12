@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
 
+from app.utils.model_utils import DEFAULT_STUDIO_IMAGE_MODEL
 from pydantic import BaseModel, Field
 
 TimelineStatus = Literal["draft", "ready", "locked", "archived"]
@@ -66,7 +67,7 @@ class TimelineStoryboardGridGenerateResponse(BaseModel):
 class TimelineClipStoryboardGenerateRequest(TimelineVersionRequest):
     panel_count: Optional[int] = Field(None, ge=2, le=9)
     style: TimelineClipStoryboardStyle = "3d_cartoon"
-    model: Optional[str] = Field("codex:gpt-image-2", max_length=128)
+    model: Optional[str] = Field(DEFAULT_STUDIO_IMAGE_MODEL, max_length=128)
     generation_profile: Optional[str] = Field("clip_storyboard", max_length=128)
     size: Optional[str] = Field("1536x1536", max_length=32)
     aspect_ratio: Optional[str] = Field("1:1", max_length=32)

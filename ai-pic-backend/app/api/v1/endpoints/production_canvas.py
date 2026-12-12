@@ -76,7 +76,7 @@ async def create_production_canvas_plan(
 
 
 @router.post("/execute", response_model=dict)
-async def execute_production_canvas_skill(
+def execute_production_canvas_skill(
     request: ProductionCanvasSkillExecuteRequest,
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),

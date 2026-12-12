@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+import anyio
 import httpx
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -145,10 +146,10 @@ class CodexProvider(BaseProvider):
                     self._recover_after_unauthorized()
                     return await self._post_raw(client, payload)
 
-            import anyio as _anyio
-
             image_data, meta, size, ref_count = await run_codex_image_generation(
                 prompt=prompt,
+                responses_model=self.default_model,
+                image_model=model_id,
                 references=kwargs.get("reference_images") or kwargs.get("extra_images"),
                 size_hint=kwargs.get("size"),
                 width=kwargs.get("width"),
@@ -161,7 +162,7 @@ class CodexProvider(BaseProvider):
                     responses_url=self.endpoint,
                     headers=self._headers(),
                 ),
-                sleep=_anyio.sleep,
+                sleep=anyio.sleep,
                 logger=logger,
             )
             return AIResponse(

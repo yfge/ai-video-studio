@@ -87,6 +87,11 @@ def refresh_codex_auth(
 ) -> CodexAuth:
     auth_path = resolve_codex_auth_path(path)
     data, raw_before = _read_auth_payload(auth_path)
+    if not os.access(auth_path, os.W_OK):
+        raise CodexAuthError(
+            "Codex auth is mounted read-only. Renew the host login and recreate "
+            "the API and worker containers before retrying."
+        )
     tokens = data.get("tokens") or {}
     refresh_token = tokens.get("refresh_token")
     if not refresh_token:

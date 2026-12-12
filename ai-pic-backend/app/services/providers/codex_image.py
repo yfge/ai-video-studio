@@ -19,17 +19,8 @@ from .codex_image_references import clean_reference_images, inline_reference_ima
 DEFAULT_IMAGE_TOOL_MODEL = "gpt-5.4"
 
 
-def _generation_payload(prompt, aspect_ratio, size, references):
-    return build_codex_image_payload(
-        prompt=prompt_with_aspect_contract(prompt, aspect_ratio),
-        model=DEFAULT_IMAGE_TOOL_MODEL,
-        size=size,
-        reference_images=references,
-    )
-
-
 async def _uploaded_reference_payload(
-    *, prompt, aspect_ratio, size, cleaned, upload_references, logger
+    *, build_payload, cleaned, upload_references, logger
 ):
     file_ids = await upload_references(cleaned)
     if len(file_ids) != len(cleaned):
@@ -38,7 +29,7 @@ async def _uploaded_reference_payload(
     logger.info(
         "Codex reference files uploaded after URL timeout | refs=%s", len(prepared)
     )
-    return _generation_payload(prompt, aspect_ratio, size, prepared), prepared
+    return build_payload(prepared), prepared
 
 
 def _candidate_matches(candidate, meta, aspect_ratio):
@@ -61,9 +52,7 @@ async def _recover_reference_timeout(
     payload,
     prepared,
     cleaned,
-    prompt,
-    aspect_ratio,
-    size,
+    build_payload,
     upload_references,
     sleep,
     logger,
@@ -71,9 +60,7 @@ async def _recover_reference_timeout(
     if upload_references and cleaned:
         try:
             return await _uploaded_reference_payload(
-                prompt=prompt,
-                aspect_ratio=aspect_ratio,
-                size=size,
+                build_payload=build_payload,
                 cleaned=cleaned,
                 upload_references=upload_references,
                 logger=logger,
@@ -93,9 +80,8 @@ async def _run_generation_attempts(
     payload,
     prepared,
     cleaned,
-    prompt,
+    build_payload,
     aspect_ratio,
-    size,
     post_raw,
     upload_references,
     sleep,
@@ -114,9 +100,7 @@ async def _run_generation_attempts(
                 payload=payload,
                 prepared=prepared,
                 cleaned=cleaned,
-                prompt=prompt,
-                aspect_ratio=aspect_ratio,
-                size=size,
+                build_payload=build_payload,
                 upload_references=upload_references,
                 sleep=sleep,
                 logger=logger,
@@ -146,6 +130,8 @@ async def run_codex_image_generation(
     width: Optional[int],
     height: Optional[int],
     aspect_ratio: Optional[str],
+    responses_model: str = DEFAULT_IMAGE_TOOL_MODEL,
+    image_model: str | None = None,
     post_raw,
     upload_references=None,
     sleep,
@@ -168,13 +154,22 @@ async def run_codex_image_generation(
         height,
         len(prepared),
     )
+
+    def build_payload(reference_images):
+        return build_codex_image_payload(
+            prompt=prompt_with_aspect_contract(prompt, aspect_ratio),
+            model=responses_model,
+            image_model=image_model,
+            size=size,
+            reference_images=reference_images,
+        )
+
     image_data, meta, prepared = await _run_generation_attempts(
-        payload=_generation_payload(prompt, aspect_ratio, size, prepared),
+        payload=build_payload(prepared),
         prepared=prepared,
         cleaned=cleaned,
-        prompt=prompt,
+        build_payload=build_payload,
         aspect_ratio=aspect_ratio,
-        size=size,
         post_raw=post_raw,
         upload_references=upload_references,
         sleep=sleep,

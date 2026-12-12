@@ -140,10 +140,11 @@ export async function httpClient<T = unknown>(
         // Otherwise, wrap in standard format
         data = {
           success: response.ok,
-          error:
-            !response.ok && typeof json?.detail === "string"
-              ? json.detail
-              : undefined,
+          error: !response.ok
+            ? [json?.detail, json?.message].find(
+                (value) => typeof value === "string" && value.length > 0,
+              )
+            : undefined,
           data: json as T,
         };
       }

@@ -43,6 +43,15 @@ def test_payload_includes_references_and_size():
     assert payload["tools"] == [{"type": "image_generation", "size": "1536x1024"}]
 
 
+@pytest.mark.parametrize("image_model", ["gpt-image-2.6-sunburst", "gpt-image-2"])
+def test_selected_image_tool_model_is_independent_of_responses_model(image_model):
+    payload = build_codex_image_payload(
+        prompt="portrait", model="gpt-6.2-sol", image_model=image_model, size="auto"
+    )
+    assert payload["model"] == "gpt-6.2-sol"
+    assert payload["tools"] == [{"type": "image_generation", "model": image_model}]
+
+
 def test_payload_accepts_uploaded_reference_file_ids():
     payload = build_codex_image_payload(
         prompt="p",

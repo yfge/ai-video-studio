@@ -24,6 +24,7 @@ from app.services.storyboard.grid_storyboard_sheet_service import (
 from app.services.timeline_clip_video_rework_queue_service import (
     TimelineClipVideoReworkQueueService,
 )
+from app.utils.model_utils import DEFAULT_STUDIO_IMAGE_MODEL
 from sqlalchemy.orm import Session
 
 
@@ -74,7 +75,7 @@ def execute_clip_storyboard_candidates(
         str(request.clip_id),
         TimelineClipStoryboardGenerateRequest(
             expected_version=int(request.timeline_version),
-            model=request.model or "codex:gpt-image-2",
+            model=request.model or DEFAULT_STUDIO_IMAGE_MODEL,
             reference_images=references.image_urls,
             character_virtual_ip_ids=(
                 [request.virtual_ip_id] if request.virtual_ip_id else None

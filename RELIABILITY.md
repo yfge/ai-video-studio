@@ -5,6 +5,14 @@
 - `lite`: SQLite, eager Celery, optional mock providers. This is the default harness mode.
 - `dev`: full MySQL/Redis/Celery stack.
 
+Use `scripts/harness/bootstrap_worktree.sh --mode lite --provider-mode real` to
+exercise a configured provider. The bootstrap reads provider settings from
+`docker/.env` or the file named by `HARNESS_PROVIDER_ENV_FILE`. Only the backend
+receives those settings. For a prepared run, start it with the same bootstrap
+arguments and `HARNESS_RUN_ID`, omitting `--no-start`. Production script
+generation requires an enabled text provider. After updating provider credentials
+in a Docker env file, recreate the API and Celery worker containers.
+
 ## Harness Entry Points
 
 - `scripts/harness/bootstrap_worktree.sh`

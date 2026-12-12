@@ -57,7 +57,7 @@ def test_canvas_storyboard_candidates_queue_clip_sheet(
     assert params["kind"] == "timeline_clip_storyboard"
     assert params["clip_id"] == clip_id
     assert params["panel_count"] in {2, 4, 6, 9}
-    assert params["model"] == "codex:gpt-image-2"
+    assert params["model"] == "codex:gpt-image-2.6-sunburst"
     assert payload["skill_result"]["outputs"]["panel_count_options"] == [2, 4, 6, 9]
     assert dispatched["task_id"] == task.id
     assert dispatched["user_id"] == user.id

@@ -6,6 +6,7 @@ from typing import Any, Dict
 from app.models.task import Task, TaskType
 from app.models.user import User
 from app.schemas.generation_requests import ScriptGenerationRequest
+from app.services.script.provider_readiness import require_script_provider
 from app.services.task_worker import script_generate_task
 from sqlalchemy.orm import Session
 
@@ -63,6 +64,12 @@ def queue_script_generation_task(
     prompt: str | None = None,
     target_business_id: str | None = None,
 ) -> Task:
+    mode = (
+        request.generation_mode
+        if "generation_mode" in request.model_fields_set
+        else "production"
+    )
+    require_script_provider(mode, request.model)
     task = prepare_script_generation_task(
         db,
         user,

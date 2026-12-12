@@ -14,6 +14,7 @@ from .base import (
     ModelInfo,
     ProviderConfig,
 )
+from .deepseek_access import check_text_access
 from .deepseek_models import (
     DEEPSEEK_BASE_URL,
     DEEPSEEK_DEFAULT_MODEL,
@@ -31,6 +32,12 @@ class DeepSeekProvider(BaseProvider):
     def __init__(self, config: ProviderConfig):
         super().__init__(config)
         self.base_url = _normalize_base_url(config.base_url)
+        self._text_access_until = 0.0
+
+    def check_text_access(self) -> None:
+        self._text_access_until = check_text_access(
+            self.base_url, self.config.api_key, self._text_access_until
+        )
 
     @property
     def supported_model_types(self) -> List[AIModelType]:

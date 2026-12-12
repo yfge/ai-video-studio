@@ -7,6 +7,9 @@ class ProductionCanvasAIStub:
     def __init__(self) -> None:
         self.payloads = [_context_payload(), _planner_payload()]
 
+    def get_available_providers(self, *, model_type):
+        return ["test-provider"] if model_type.value == "text_generation" else []
+
     async def generate_text(self, **_kwargs):
         return SimpleNamespace(
             success=True,

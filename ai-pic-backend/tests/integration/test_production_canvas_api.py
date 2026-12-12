@@ -172,6 +172,7 @@ def test_production_canvas_execute_script_skill_dispatches_existing_task(
     client,
     db_session,
     monkeypatch,
+    mock_ai_service,
 ):
     user = db_session.query(User).filter(User.username == "test_admin").first()
     script = _create_script_context(db_session, user)

@@ -46,7 +46,7 @@ def test_timeline_clip_storyboard_auto_binds_character_reference_images(
 
     assert response.status_code == 200, response.text
     params = json.loads(db_session.get(Task, response.json()["task_id"]).parameters)
-    assert params["model"] == "codex:gpt-image-2"
+    assert params["model"] == "codex:gpt-image-2.6-sunburst"
     assert params["reference_images"] == [
         "https://cdn.example/linwan.png",
         "https://manual.example/ref.png",

@@ -12,7 +12,9 @@ from app.repositories.single_video_creation_repository import (
 from app.services.single_video_dispatch import deliver_single_video_task
 
 
-def test_repeat_create_and_redis_recovery_use_one_task(client, db_session, monkeypatch):
+def test_repeat_create_and_redis_recovery_use_one_task(
+    client, db_session, monkeypatch, mock_ai_service
+):
     monkeypatch.setattr(celery_app.conf, "task_always_eager", False)
     attempts = []
     monkeypatch.setattr(
@@ -23,6 +25,15 @@ def test_repeat_create_and_redis_recovery_use_one_task(client, db_session, monke
     path = "/api/v1/stories/single-video"
     headers = {"Idempotency-Key": key}
     body = {"title": "星禾", "prompt": "推开窗，迎接晨光"}
+    with monkeypatch.context() as missing_provider:
+        missing_provider.setattr(mock_ai_service, "ai_manager", None)
+        assert client.post(path, json=body, headers=headers).status_code == 503
+        assert all(
+            db_session.query(model).count() == 0
+            for model in (Story, Episode, Task, SingleVideoCreation)
+        )
+        assert attempts == []
+
     first = client.post(path, json=body, headers=headers)
     retry = client.post(path, json=body, headers=headers)
     assert first.status_code == retry.status_code == 201
@@ -77,7 +88,7 @@ def test_repeat_create_and_redis_recovery_use_one_task(client, db_session, monke
 
 
 def test_eager_publish_failure_returns_committed_project(
-    client, db_session, monkeypatch
+    client, db_session, monkeypatch, mock_ai_service
 ):
     def fail(_):
         raise ConnectionError("broker unavailable")

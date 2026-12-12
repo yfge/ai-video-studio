@@ -43,7 +43,7 @@ export function useWorkspaceSceneGridGeneration({
   const [grids, setGrids] = useState<SceneGridMap>({});
   const [sceneNumber, setSceneNumber] = useState<number | null>(null);
   const [gridSize, setGridSize] = useState(12);
-  const [imageModel, setImageModel] = useState("codex:gpt-image-2");
+  const [imageModel, setImageModel] = useState("codex:gpt-image-2.6-sunburst");
   const [characters, setCharacters] = useState<SceneGridCharacterOption[]>([]);
   const [selectedIpIds, setSelectedIpIds] = useState<number[]>([]);
   const [environmentUrls, setEnvironmentUrls] = useState("");

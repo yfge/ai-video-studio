@@ -61,8 +61,8 @@ function VideoForm({
       const payload: SingleVideoProjectRequest = {
         title: singleVideoProjectTitle(field("title"), prompt),
         prompt,
-        ...(duration === 30
-          ? { duration_seconds: 30 }
+        ...(duration === 15 || duration === 30
+          ? { duration_seconds: duration }
           : { duration_minutes: duration }),
         aspect_ratio: field("ratio") === "16:9" ? "16:9" : "9:16",
         style: field("style") || undefined,
@@ -179,6 +179,7 @@ function VideoFields() {
             defaultValue="1"
             className={operatorSelectClass("mt-1.5 w-full h-10! text-sm!")}
           >
+            <option value="15">15 秒</option>
             <option value="30">30 秒</option>
             <option value="1">60 秒</option>
             <option value="3">3 分钟</option>

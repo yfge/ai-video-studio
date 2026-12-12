@@ -33,3 +33,14 @@ def test_codex_registration_installs_when_auth_path_exists(tmp_path, monkeypatch
     assert "codex" in manager.providers
     assert manager.config.providers["codex"].api_key == str(auth_path)
     assert manager.config.provider_weights["codex"].enabled is True
+
+
+def test_standalone_codex_respects_mock_mode(tmp_path, monkeypatch):
+    auth_path = tmp_path / "auth.json"
+    auth_path.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(codex_registration.settings, "CODEX_AUTH_PATH", str(auth_path))
+    monkeypatch.setattr(codex_registration.settings, "AI_FORCE_MOCK", True)
+    assert codex_registration.install_codex_provider(None) is None
+    monkeypatch.setattr(codex_registration.settings, "AI_FORCE_MOCK", False)
+    manager = codex_registration.install_codex_provider(None)
+    assert set(manager.providers) == {"codex"}

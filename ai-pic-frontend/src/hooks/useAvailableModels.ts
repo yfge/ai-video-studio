@@ -23,6 +23,16 @@ const buildCacheKey = (baseKey: string, modelType?: string) => {
   return modelType ? `${baseKey}:${modelType} ` : baseKey;
 };
 
+const studioModelDefaults: Record<string, string> = {
+  image: "codex:gpt-image-2.6-sunburst",
+  text_to_image: "codex:gpt-image-2.6-sunburst",
+  video: "volcengine:doubao-seedance-2-0-260128",
+  text_to_video: "volcengine:doubao-seedance-2-0-260128",
+  image_to_video: "volcengine:seedance-2.0-i2v",
+  i2v: "volcengine:seedance-2.0-i2v",
+  img2vid: "volcengine:seedance-2.0-i2v",
+};
+
 export function useAvailableModels(options: UseAvailableModelsOptions = {}) {
   const { modelType = "text", fetcher, enabled = true, cacheKey } = options;
 
@@ -72,11 +82,18 @@ export function useAvailableModels(options: UseAvailableModelsOptions = {}) {
         return true;
       });
 
-      const deduplicatedData = { ...response.data, models: deduplicatedModels };
+      const preferred = studioModelDefaults[modelType];
+      const selected =
+        response.data.default || (seen.has(preferred) ? preferred : "");
+      const deduplicatedData = {
+        ...response.data,
+        models: deduplicatedModels,
+        default: selected,
+      };
       modelCache.set(effectiveKey, deduplicatedData);
       setState({
         models: deduplicatedModels,
-        defaultModel: response.data.default ?? "",
+        defaultModel: selected,
         loading: false,
         error: null,
       });

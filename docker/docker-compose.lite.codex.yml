@@ -1,0 +1,9 @@
+services:
+  ai-video-backend:
+    environment:
+      CODEX_AUTH_PATH: /run/secrets/codex_auth
+    secrets: [codex_auth]
+
+secrets:
+  codex_auth:
+    file: ${CODEX_HOST_AUTH_PATH:?Set CODEX_HOST_AUTH_PATH to the local Codex auth.json}

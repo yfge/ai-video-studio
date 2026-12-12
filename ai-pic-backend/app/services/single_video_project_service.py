@@ -22,6 +22,7 @@ from app.schemas.single_video_project import (
     SingleVideoProjectResponse,
 )
 from app.services.script.generation_queue import prepare_script_generation_task
+from app.services.script.provider_readiness import require_script_provider
 from app.services.single_video_dispatch import deliver_single_video_task
 from app.services.single_video_generation import build_single_video_script_request
 from app.services.single_video_hierarchy import create_single_video_hierarchy
@@ -105,6 +106,8 @@ def create_single_video_project(
 def _prepare_creation(
     db: Session, user: User, request: SingleVideoProjectRequest, key: str, digest: str
 ) -> SingleVideoCreation:
+    if request.start_generation:
+        require_script_provider("production", None)
     spec = _resolve_project_spec(request)
     story, episode = create_single_video_hierarchy(
         db, user, request, spec.duration_minutes, spec.aspect_ratio

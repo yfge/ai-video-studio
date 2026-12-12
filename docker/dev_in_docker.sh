@@ -9,8 +9,13 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
+compose_files=(-f docker-compose.dev.yml)
+if [[ -n "${CODEX_HOST_AUTH_PATH:-}" ]] || grep -Eq '^CODEX_HOST_AUTH_PATH=[^[:space:]#]+' .env; then
+  compose_files+=(-f docker-compose.codex.yml)
+fi
+
 echo "[dev_in_docker] Building dev images..."
-docker compose -f docker-compose.dev.yml build
+docker compose "${compose_files[@]}" build
 
 echo "[dev_in_docker] Starting stack (Ctrl+C to stop)..."
-docker compose -f docker-compose.dev.yml up
+docker compose "${compose_files[@]}" up

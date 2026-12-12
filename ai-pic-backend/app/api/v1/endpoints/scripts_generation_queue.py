@@ -12,7 +12,7 @@ router = APIRouter()
 
 
 @router.post("/generate-async")
-async def generate_script_async(
+def generate_script_async(
     request: ScriptGenerationRequest,
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
