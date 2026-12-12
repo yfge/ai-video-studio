@@ -3,13 +3,13 @@ import { operatorButtonClass } from "@/components/shared";
 
 export function ProductionCanvasBackLink() {
   return (
-    <div className="hidden sm:block">
+    <>
       <Link
-        href="/stories"
+        href="/canvas"
         className={operatorButtonClass("secondary", "whitespace-nowrap")}
       >
-        返回故事生产
+        ← 历史画布
       </Link>
-    </div>
+    </>
   );
 }

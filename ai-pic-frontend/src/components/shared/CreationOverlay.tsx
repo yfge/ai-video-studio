@@ -28,11 +28,14 @@ export function CreationOverlay({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/45 px-4">
       <div
-        className={`relative w-full ${widthClassName} rounded-lg border border-gray-200 bg-white shadow-lg`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`relative flex max-h-[92dvh] flex-col overflow-hidden w-full ${widthClassName} rounded-lg border border-gray-200 bg-white shadow-lg`}
       >
         <div className="flex items-start gap-3 border-b border-gray-200 px-5 py-4">
           {icon ? (
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-gray-950 text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-blue-600 text-white">
               {icon}
             </div>
           ) : null}
@@ -64,10 +67,10 @@ export function CreationOverlay({
           </button>
         </div>
 
-        <div className="max-h-[72vh] overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-5 py-4">{children}</div>
 
         {footer ? (
-          <div className="flex justify-end gap-3 border-t border-gray-200 px-5 py-4">
+          <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-gray-200 px-5 py-4">
             {footer}
           </div>
         ) : null}

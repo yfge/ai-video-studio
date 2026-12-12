@@ -26,7 +26,6 @@ interface ScriptGenerationFormProps {
   setPromptPreview: (value: string) => void;
   generating: boolean;
   onGenerate: () => void;
-  onCancel: () => void;
 }
 export function ScriptGenerationForm({
   generateForm,
@@ -39,7 +38,6 @@ export function ScriptGenerationForm({
   setPromptPreview,
   generating,
   onGenerate,
-  onCancel,
 }: ScriptGenerationFormProps) {
   const handlePreviewPrompt = async () => {
     setPromptPreview("加载中...");
@@ -52,8 +50,6 @@ export function ScriptGenerationForm({
   };
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-gray-950">生成剧本</h3>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
         <CommercialScriptOptions
           generateForm={generateForm}
@@ -237,9 +233,6 @@ export function ScriptGenerationForm({
           className={operatorButtonClass("primary")}
         >
           {generating ? "生成中..." : "开始生成"}
-        </button>
-        <button onClick={onCancel} className={operatorButtonClass("secondary")}>
-          取消
         </button>
       </div>
     </div>

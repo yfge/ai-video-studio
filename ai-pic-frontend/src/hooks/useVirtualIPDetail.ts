@@ -37,7 +37,7 @@ export function useVirtualIPDetail({
   // Core state
   const [virtualIP, setVirtualIP] = useState<VirtualIP | null>(null);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
+  const [editing, changeEditing] = useState(false);
   const [editForm, setEditForm] = useState<EditFormState>({
     name: "",
     description: "",
@@ -69,6 +69,28 @@ export function useVirtualIPDetail({
     virtualIPName: virtualIP?.name,
   });
 
+  const [savedVoice, setSavedVoice] = useState(voiceSettings);
+  const resetFields = (data: VirtualIP) =>
+    setEditForm({
+      name: data.name,
+      description: data.description || "",
+      tags: data.tags || [],
+      background_story: data.background_story || "",
+      biography: data.biography || "",
+      style_prompt: data.style_prompt || "",
+      style_reference_images: data.style_reference_images || [],
+      is_active: data.is_active ?? true,
+      is_public: data.is_public ?? false,
+    });
+  function setEditing(next: boolean) {
+    if (next) setSavedVoice(voiceSettings);
+    else if (virtualIP) {
+      resetFields(virtualIP);
+      setVoiceSettings(savedVoice);
+    }
+    changeEditing(next);
+  }
+
   // Fetch virtual IP
   const fetchVirtualIP = useCallback(async () => {
     try {
@@ -77,17 +99,7 @@ export function useVirtualIPDetail({
 
       if (response.success && response.data) {
         setVirtualIP(response.data);
-        setEditForm({
-          name: response.data.name,
-          description: response.data.description || "",
-          tags: response.data.tags || [],
-          background_story: response.data.background_story || "",
-          biography: response.data.biography || "",
-          style_prompt: response.data.style_prompt || "",
-          style_reference_images: response.data.style_reference_images || [],
-          is_active: response.data.is_active ?? true,
-          is_public: response.data.is_public ?? false,
-        });
+        resetFields(response.data);
         syncVirtualIPVoice(response.data);
       } else {
         console.error("Failed to fetch virtual IP:", response.error);
@@ -112,7 +124,8 @@ export function useVirtualIPDetail({
       });
       if (response.success && response.data) {
         setVirtualIP(response.data);
-        setEditing(false);
+        resetFields(response.data);
+        changeEditing(false);
         showAlert({ message: "更新成功", variant: "success" });
       } else {
         showAlert({

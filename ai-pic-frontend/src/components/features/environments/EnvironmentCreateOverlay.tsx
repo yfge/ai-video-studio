@@ -10,7 +10,6 @@ import {
 import { useAlertModal } from "@/components/shared/modals/AlertModalProvider";
 import { storyStructureAPI } from "@/utils/api/endpoints";
 import type { Environment, EnvironmentCreate } from "@/utils/api/types";
-
 import { EnvironmentGenerationFields } from "./EnvironmentGenerationFields";
 import {
   EMPTY_ENV_FORM,
@@ -78,8 +77,6 @@ export function EnvironmentCreateOverlay({
       }
 
       const created = res.data;
-      onCreated(created);
-
       if (generation.enabled) {
         const envKey = created.business_id || created.id;
         const genRes = await storyStructureAPI.generateEnvironmentImagesAsync(
@@ -117,6 +114,7 @@ export function EnvironmentCreateOverlay({
 
       resetForm();
       onClose();
+      onCreated(created);
     } catch (error) {
       console.error(error);
       showAlert({ message: "创建失败", variant: "error" });
@@ -128,8 +126,8 @@ export function EnvironmentCreateOverlay({
   return (
     <CreationOverlay
       open={open}
-      title="创建环境"
-      subtitle="创建可复用的环境资产"
+      title="新建场景"
+      subtitle="保存场景资料和参考图，可在其他项目复用。"
       onClose={onClose}
       widthClassName="max-w-5xl"
     >

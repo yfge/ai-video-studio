@@ -18,7 +18,7 @@ export function TasksPagination({
   onNext,
 }: TasksPaginationProps) {
   return (
-    <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-xs text-gray-500">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 px-4 py-3 text-xs text-gray-500">
       <div>
         共 {total} 个任务，每页 {size} 个，当前第 {page} / {totalPages} 页
       </div>

@@ -9,11 +9,7 @@ function StoryDetailPageContent() {
   const storyKey = params?.id?.toString() || "";
 
   return (
-    <OperatorShell
-      title="故事生产"
-      subtitle="故事详情、剧集和生成准备"
-      breadcrumb={["IP 中心", "故事生产", storyKey]}
-    >
+    <OperatorShell title="项目详情">
       <StoryProductionDetail storyKey={storyKey} />
     </OperatorShell>
   );

@@ -78,8 +78,8 @@ export function ProductionCanvasChatBar({
   );
 
   return (
-    <div className="bg-white p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-white p-3 sm:px-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <div
           className="inline-flex rounded-md bg-slate-100 p-0.5"
           aria-label="创建模式"
@@ -124,7 +124,7 @@ export function ProductionCanvasChatBar({
                 ? "例如：用轻快科技感介绍一款桌面机器人，包含开场钩子、三项卖点和结尾行动号召"
                 : "例如：基于林妹妹做第 4 集，办公室轻喜剧，生成完整短剧链路"
             }
-            className="mt-1.5 min-h-[72px] w-full resize-none rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm leading-6 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            className="mt-1.5 min-h-14 w-full resize-none rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm leading-6 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
           />
         </label>
         <button
@@ -150,10 +150,7 @@ export function ProductionCanvasChatBar({
             : "整体创建"}
         </button>
       </div>
-      <details
-        className="group mt-3 border-t border-slate-100 pt-3"
-        name="production-canvas-popover"
-      >
+      <details className="group mt-2" name="production-canvas-popover">
         <summary
           aria-label="更多生产参数"
           className="flex cursor-pointer list-none items-center gap-4 rounded-md py-1 focus:outline-none focus:ring-2 focus:ring-blue-100 [&::-webkit-details-marker]:hidden"

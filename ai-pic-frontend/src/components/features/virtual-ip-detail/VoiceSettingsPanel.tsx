@@ -35,11 +35,11 @@ export function VoiceSettingsPanel({
 }: VoiceSettingsPanelProps) {
   return (
     <div className="space-y-5 border-b border-gray-100 p-5">
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-gray-950">声音设置</h3>
+          <h3 className="text-sm font-semibold text-gray-950">角色音色</h3>
           <p className="text-sm text-gray-500">
-            按“服务商 → 模型 → 声音”绑定角色配音
+            选择服务商、模型与音色，试听后保存角色。
           </p>
         </div>
         {!voiceEnums && (

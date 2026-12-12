@@ -51,12 +51,12 @@ export function VirtualIPMemorySummaryCard({
     };
   }, [virtualIpId]);
   return (
-    <OperatorPanel className="p-4">
+    <OperatorPanel id="ip-memory" className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">角色公共记忆</h2>
           <p className="mt-1 text-xs text-gray-500">
-            只影响新 Story；不会自动修改在制 Story 的冻结基线。
+            新项目会沿用已批准的记忆，在制项目保留原有设定。
           </p>
         </div>
         <Link
@@ -67,12 +67,12 @@ export function VirtualIPMemorySummaryCard({
         </Link>
       </div>
       {counts ? (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <StatusPill tone="green">已审批 {counts.memories}</StatusPill>
           <StatusPill tone={counts.pending ? "amber" : "gray"}>
             待人工提炼 {counts.pending}
           </StatusPill>
-          <StatusPill tone="blue">branch {counts.branch}</StatusPill>
+          <StatusPill tone="blue">分支 {counts.branch}</StatusPill>
           {counts.lastApproval ? (
             <StatusPill tone="gray">
               最近审批 {new Date(counts.lastApproval).toLocaleDateString()}

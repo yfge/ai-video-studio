@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import {
   type Episode,
   type Script,
@@ -37,6 +37,7 @@ export function useEpisodeWorkspaceController(args: {
   router: RouterLike;
   initialTab: TabKey;
   urlScriptId: number | null;
+  initialSelectedClipId?: string | null;
   initialScriptTaskId?: number | null;
   episode: Episode | null;
   scripts: Script[];
@@ -56,6 +57,7 @@ export function useEpisodeWorkspaceController(args: {
     initialTab,
     urlScriptId,
     initialScriptTaskId,
+    initialSelectedClipId,
     episode,
     scripts,
     selectedTimelineSpec,
@@ -69,12 +71,7 @@ export function useEpisodeWorkspaceController(args: {
     regenerateScriptId,
   } = args;
 
-  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
-
-  useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
-
+  const activeTab = initialTab;
   const buildUrl = useCallback(
     (
       tab: TabKey,
@@ -84,10 +81,17 @@ export function useEpisodeWorkspaceController(args: {
       return episodeWorkspaceHref(episodeKey, {
         tab,
         scriptId,
-        extraParams,
+        extraParams: {
+          clipId:
+            !urlScriptId || scriptId === urlScriptId
+              ? initialSelectedClipId
+              : null,
+          taskId: !scriptId ? initialScriptTaskId : null,
+          ...extraParams,
+        },
       });
     },
-    [episodeKey],
+    [episodeKey, initialSelectedClipId, initialScriptTaskId, urlScriptId],
   );
 
   const orderedScripts = useMemo(
@@ -98,38 +102,12 @@ export function useEpisodeWorkspaceController(args: {
   useEffect(() => {
     if (orderedScripts.length === 0) return;
 
-    const hasSelectedScriptId = typeof selectedScriptId === "number";
-    const selectedIsValid =
-      hasSelectedScriptId &&
-      orderedScripts.some((script) => script.id === selectedScriptId);
-    if (selectedIsValid) {
-      if (urlScriptId !== selectedScriptId) {
-        router.replace(buildUrl(activeTab, selectedScriptId), {
-          scroll: false,
-        });
-      }
-      return;
-    }
-
-    if (
-      hasSelectedScriptId &&
-      typeof urlScriptId === "number" &&
-      urlScriptId !== selectedScriptId
-    ) {
-      return;
-    }
-
-    const urlScriptIsValid =
-      typeof urlScriptId === "number" &&
-      orderedScripts.some((script) => script.id === urlScriptId);
-    if (urlScriptIsValid) {
-      setSelectedScriptId(urlScriptId);
-      return;
-    }
-
-    const nextId = orderedScripts[0].id;
-    setSelectedScriptId(nextId);
-    router.replace(buildUrl(activeTab, nextId), { scroll: false });
+    const nextId =
+      orderedScripts.find((item) => item.id === urlScriptId)?.id ??
+      orderedScripts[0].id;
+    if (selectedScriptId !== nextId) setSelectedScriptId(nextId);
+    if (urlScriptId !== nextId)
+      router.replace(buildUrl(activeTab, nextId), { scroll: false });
   }, [
     activeTab,
     buildUrl,
@@ -142,7 +120,6 @@ export function useEpisodeWorkspaceController(args: {
 
   const handleTabChange = useCallback(
     (tab: TabKey) => {
-      setActiveTab(tab);
       router.replace(buildUrl(tab, selectedScriptId), { scroll: false });
     },
     [buildUrl, router, selectedScriptId],
@@ -150,23 +127,18 @@ export function useEpisodeWorkspaceController(args: {
 
   const handleScriptChange = useCallback(
     (scriptId: number | null) => {
-      setSelectedScriptId(scriptId);
       router.replace(buildUrl(activeTab, scriptId), { scroll: false });
     },
-    [activeTab, buildUrl, router, setSelectedScriptId],
+    [activeTab, buildUrl, router],
   );
 
   const handleNavigateBack = useCallback(() => {
-    if (isSingleVideoProject(episode)) {
-      router.push("/stories");
-      return;
-    }
     const storyId = episode?.story_id;
-    if (storyId) {
-      router.push(`/stories/${storyId}`);
-    } else {
-      router.push("/stories");
-    }
+    router.push(
+      storyId && !isSingleVideoProject(episode)
+        ? "/stories/" + storyId
+        : "/stories",
+    );
   }, [episode, router]);
 
   const { notify } = useToast();
@@ -202,7 +174,6 @@ export function useEpisodeWorkspaceController(args: {
     });
 
   const handleGenerateTimeline = useCallback(() => {
-    setActiveTab("timeline");
     router.replace(
       buildUrl("timeline", selectedScriptId, {
         autoTimelinePipeline: String(Date.now()),
@@ -219,7 +190,6 @@ export function useEpisodeWorkspaceController(args: {
       handleTabChange("storyboard");
       return;
     }
-    setActiveTab("timeline");
     router.push(
       buildUrl("timeline", selectedScriptId, { clipId: storyboardEntryClipId }),
     );

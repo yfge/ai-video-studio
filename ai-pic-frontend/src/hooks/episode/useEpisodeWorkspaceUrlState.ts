@@ -7,8 +7,14 @@ type SearchParamsLike = {
   get: (key: string) => string | null;
 };
 
-export function useEpisodeWorkspaceUrlState(searchParams: SearchParamsLike) {
-  const initialTab = coerceWorkspaceTab(searchParams.get("tab"));
+export function useEpisodeWorkspaceUrlState(
+  searchParams: SearchParamsLike,
+  hasScripts = false,
+) {
+  const resume = hasScripts && searchParams.get("resume") === "1";
+  const initialTab = resume
+    ? "timeline"
+    : coerceWorkspaceTab(searchParams.get("tab"));
   const urlScriptId = useMemo(() => {
     const raw = searchParams.get("scriptId");
     if (!raw) return null;
@@ -27,6 +33,6 @@ export function useEpisodeWorkspaceUrlState(searchParams: SearchParamsLike) {
     initialTab,
     urlScriptId,
     initialSelectedClipId,
-    initialScriptTaskId,
+    initialScriptTaskId: resume ? null : initialScriptTaskId,
   };
 }

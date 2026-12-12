@@ -1,3 +1,4 @@
+import type { Script } from "@/utils/api/types";
 type EpisodeWorkspaceTab =
   | "overview"
   | "script"
@@ -50,4 +51,15 @@ export function episodeWorkspaceHref(
   }
 
   return `/episodes/${episodeKey}/workspace?${params.toString()}`;
+}
+
+export function scriptWorkspaceHref(
+  script: Pick<Script, "episode_id" | "episode_business_id" | "id">,
+  clipId?: string | null,
+) {
+  return episodeWorkspaceHref(script.episode_business_id || script.episode_id, {
+    tab: "script",
+    scriptId: script.id,
+    extraParams: { clipId },
+  });
 }

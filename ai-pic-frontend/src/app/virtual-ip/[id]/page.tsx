@@ -65,9 +65,9 @@ export default function VirtualIPDetail() {
   if (loading) {
     return (
       <OperatorShell
-        title="IP 详情"
+        title="角色详情"
         subtitle="加载 IP 资产..."
-        breadcrumb={["IP 中心", "IP 项目", "加载中"]}
+        breadcrumb={["工作室", "虚拟角色", "加载中"]}
       >
         <OperatorState title="加载 IP 资产..." />
       </OperatorShell>
@@ -77,9 +77,9 @@ export default function VirtualIPDetail() {
   if (!virtualIP) {
     return (
       <OperatorShell
-        title="IP 详情"
-        subtitle="IP 资产是故事、剧集和生成任务的入口"
-        breadcrumb={["IP 中心", "IP 项目"]}
+        title="角色详情"
+        subtitle="角色资料与制作素材"
+        breadcrumb={["工作室", "虚拟角色"]}
       >
         <OperatorState
           title="未找到 IP"
@@ -89,7 +89,7 @@ export default function VirtualIPDetail() {
               href="/virtual-ip"
               className={operatorButtonClass("secondary")}
             >
-              返回 IP 项目
+              返回虚拟角色
             </Link>
           }
         />
@@ -99,20 +99,24 @@ export default function VirtualIPDetail() {
 
   return (
     <OperatorShell
-      title="IP 详情"
-      subtitle="IP 资产是故事、剧集和生成任务的入口"
-      breadcrumb={["IP 中心", "IP 项目", virtualIP.name]}
+      title="角色详情"
+      subtitle="角色资料与制作素材"
+      breadcrumb={["工作室", "虚拟角色", virtualIP.name]}
     >
       <div className="space-y-5">
-        <VirtualIPProductionNotice />
+        <VirtualIPProductionNotice
+          roleId={virtualIP.id}
+          editing={editing}
+          setEditing={setEditing}
+          editFormId={editFormId}
+        />
         <VirtualIPReadinessWarnings readiness={virtualIP.readiness} />
-        <VirtualIPMemorySummaryCard virtualIpId={virtualIP.business_id} />
 
         <OperatorWorkspace
           variant="main-inspector"
           main={
-            <OperatorMainCanvas>
-              <OperatorPanel>
+            <OperatorMainCanvas className="space-y-5">
+              <OperatorPanel id="ip-profile">
                 <VirtualIPInfoSection
                   virtualIP={virtualIP}
                   editing={editing}
@@ -135,6 +139,9 @@ export default function VirtualIPDetail() {
                   editForm={editForm}
                   setEditForm={setEditForm}
                 />
+                <VirtualIPMetaStrip virtualIP={virtualIP} />
+              </OperatorPanel>
+              <OperatorPanel id="ip-voice">
                 <VoiceSettingsPanel
                   editing={editing}
                   voiceEnums={voiceEnums}
@@ -150,9 +157,8 @@ export default function VirtualIPDetail() {
                   voiceOptions={voiceOptions}
                   onPreviewVoice={handlePreviewVoice}
                 />
-                <VirtualIPMetaStrip virtualIP={virtualIP} />
               </OperatorPanel>
-              <div className="mt-5">
+              <div>
                 <VirtualIPEnvironmentPanel
                   virtualIP={virtualIP}
                   onLinkedCountChange={setLinkedEnvironmentCount}
@@ -163,16 +169,14 @@ export default function VirtualIPDetail() {
           inspector={
             <VirtualIPInspectorPanel
               virtualIP={virtualIP}
-              editing={editing}
-              editFormId={editFormId}
               linkedEnvironmentCount={linkedEnvironmentCount}
-              setEditing={setEditing}
               onDelete={handleDeleteIP}
             />
           }
         />
 
         <VirtualIPImageManager virtualIPKey={ipKey} virtualIP={virtualIP} />
+        <VirtualIPMemorySummaryCard virtualIpId={virtualIP.business_id} />
       </div>
     </OperatorShell>
   );

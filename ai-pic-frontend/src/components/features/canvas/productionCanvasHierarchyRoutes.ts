@@ -18,7 +18,10 @@ export function hierarchyNodeActionHref(node: HierarchyNode) {
   const episodeId = episodeIdForNode(node);
   if (!episodeId) return node.actionHref;
   return episodeWorkspaceHref(episodeId, {
-    tab: "timeline",
+    tab:
+      node.entityType === "episode" && !node.scriptId && !node.clipId
+        ? "script"
+        : "timeline",
     scriptId: node.scriptId,
     extraParams: node.clipId ? { clipId: node.clipId } : undefined,
   });

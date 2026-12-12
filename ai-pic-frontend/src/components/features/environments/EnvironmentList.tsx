@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   OperatorPanel,
   OperatorPagination,
@@ -13,6 +14,7 @@ import type { Environment } from "@/utils/api/types";
 import { resolveCreatorLabel } from "@/utils/creator";
 
 interface EnvironmentListProps {
+  searching?: boolean;
   loading: boolean;
   list: Environment[];
   onRefresh: () => void;
@@ -22,6 +24,7 @@ interface EnvironmentListProps {
 }
 
 export function EnvironmentList({
+  searching,
   loading,
   list,
   onRefresh,
@@ -32,10 +35,7 @@ export function EnvironmentList({
   return (
     <OperatorPanel>
       <OperatorSectionHeader
-        title="环境列表"
-        subtitle={`${
-          pagination?.total ?? list.length
-        } 个环境资产 · 按 IP 项目复用的场景资产池`}
+        title={"场景库 · " + (pagination?.total ?? list.length)}
         action={
           <button
             type="button"
@@ -53,8 +53,12 @@ export function EnvironmentList({
       ) : list.length === 0 ? (
         <div className="p-4">
           <OperatorState
-            title="暂无环境资产"
-            detail="创建后可在详情内管理图片。"
+            title={searching ? "没有匹配的场景" : "暂无场景"}
+            detail={
+              searching
+                ? "请调整搜索词。"
+                : "新建场景后，上传参考图并关联角色。"
+            }
           />
         </div>
       ) : (
@@ -63,9 +67,20 @@ export function EnvironmentList({
             {list.map((env) => (
               <article
                 key={env.id}
-                className="rounded-lg border border-gray-200 bg-white p-4"
+                className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-gray-200 bg-white p-4"
               >
-                <div className="flex items-start justify-between gap-3">
+                {env.reference_images?.[0] && (
+                  <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-100">
+                    <Image
+                      unoptimized
+                      fill
+                      src={env.reference_images[0]}
+                      alt={env.name}
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate text-sm font-semibold text-gray-950">
                       {env.name}
@@ -81,35 +96,16 @@ export function EnvironmentList({
                     }
                   >
                     {(env.linked_virtual_ip_count || 0) > 0
-                      ? `已接入 ${env.linked_virtual_ip_count} IP`
-                      : "未关联 IP"}
+                      ? `已关联 ${env.linked_virtual_ip_count} 个角色`
+                      : "未关联角色"}
                   </StatusPill>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onManage(env)}
-                      className={operatorButtonClass(
-                        "ghost",
-                        "whitespace-nowrap",
-                      )}
-                    >
-                      管理图片
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(env)}
-                      className="h-8 rounded-md px-2 text-xs font-medium text-red-600 hover:bg-red-50 whitespace-nowrap"
-                    >
-                      删除
-                    </button>
-                  </div>
                 </div>
 
-                <div className="mt-3 text-xs text-gray-500">
+                <div className="text-xs text-gray-500">
                   类别：{env.category || "未指定"}
                 </div>
                 {env.tags && env.tags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {env.tags.map((tag) => (
                       <span
                         key={tag}
@@ -122,22 +118,41 @@ export function EnvironmentList({
                 )}
                 {env.linked_virtual_ips &&
                   env.linked_virtual_ips.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {env.linked_virtual_ips.slice(0, 3).map((ip) => (
                         <span
                           key={ip.id}
                           className="rounded-md border border-blue-100 bg-blue-50 px-2 py-1 text-xs text-blue-700"
                         >
-                          IP: {ip.name}
+                          {ip.name}
                         </span>
                       ))}
                     </div>
                   )}
                 {env.description && (
-                  <p className="mt-3 line-clamp-3 text-sm leading-6 text-gray-600">
+                  <p className="line-clamp-3 text-sm leading-6 text-gray-600">
                     {env.description}
                   </p>
                 )}
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => onManage(env)}
+                    className={operatorButtonClass(
+                      "secondary",
+                      "whitespace-nowrap",
+                    )}
+                  >
+                    打开场景
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDelete(env)}
+                    className="h-8 rounded-md px-2 text-xs font-medium text-red-600 hover:bg-red-50 whitespace-nowrap"
+                  >
+                    删除
+                  </button>
+                </div>
               </article>
             ))}
           </div>

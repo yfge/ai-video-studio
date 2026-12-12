@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   StatusPill,
   operatorButtonClass,
@@ -47,11 +47,6 @@ function ChapterCard({
   const [content, setContent] = useState(chapter.content_text);
   const [summary, setSummary] = useState(chapter.summary || "");
   const [memoryRequestStatus, setMemoryRequestStatus] = useState("");
-  useEffect(() => {
-    setTitle(chapter.title);
-    setContent(chapter.content_text);
-    setSummary(chapter.summary || "");
-  }, [chapter]);
   const move = (offset: number) => {
     const index = orderedIds.indexOf(chapter.business_id);
     const next = index + offset;
@@ -195,7 +190,7 @@ export function StoryNovelChapterEditor(props: Props) {
     <div className="space-y-4">
       {chapters.map((chapter) => (
         <ChapterCard
-          key={chapter.business_id}
+          key={`${props.revision.business_id}:${chapter.business_id}:${chapter.updated_at}`}
           chapter={chapter}
           locked={props.revision.lifecycle_status !== "draft" || props.busy}
           busy={props.busy}

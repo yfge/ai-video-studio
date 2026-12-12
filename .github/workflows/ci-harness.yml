@@ -5,6 +5,38 @@ on:
   workflow_dispatch:
 
 jobs:
+  studio:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ai-pic-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.20.0"
+          cache: "npm"
+          cache-dependency-path: ai-pic-frontend/package-lock.json
+      - run: npm ci
+      - name: Frontend lint
+        run: npm run lint
+      - name: Build studio
+        id: build
+        run: npm run build -- --webpack
+      - name: Frontend tests
+        run: npm run test
+      - name: Studio browser checks with mock API
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test --config e2e/playwright.config.ts --output "../artifacts/runs/ci-${{ github.run_id }}-${{ github.run_attempt }}/studio"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: studio-browser
+          path: artifacts/runs/ci-${{ github.run_id }}-${{ github.run_attempt }}/studio
+          if-no-files-found: warn
+
   harness:
     runs-on: ubuntu-latest
     env:
@@ -30,6 +62,9 @@ jobs:
 
       - name: Install backend dependencies
         run: |
+          python -m venv ai-pic-backend/.venv
+          source ai-pic-backend/.venv/bin/activate
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
           python -m pip install --upgrade pip
           pip install -r ai-pic-backend/requirements.txt -r ai-pic-backend/requirements-test.txt
 
@@ -57,15 +92,12 @@ jobs:
 
       - name: Backend quick regression
         working-directory: ai-pic-backend
-        run: python run_tests.py quick
-
-      - name: Frontend lint
-        working-directory: ai-pic-frontend
-        run: npm run lint
-
-      - name: Frontend tests
-        working-directory: ai-pic-frontend
-        run: npm run test
+        env:
+          AI_FORCE_MOCK: "true"
+          CELERY_TASK_ALWAYS_EAGER: "true"
+        run: |
+          source .venv/bin/activate
+          python run_tests.py quick
 
       - name: Bootstrap lite harness
         run: |
@@ -73,7 +105,20 @@ jobs:
           scripts/harness/bootstrap_worktree.sh --mode lite
 
       - name: Doctor
-        run: python scripts/harness/doctor.py --run-id "$HARNESS_RUN_ID" --nginx-url "http://localhost:$HARNESS_NGINX_PORT" --api-url "http://localhost:$HARNESS_API_PORT" --frontend-url "http://localhost:$HARNESS_WEB_PORT"
+        run: |
+          for attempt in {1..20}; do
+            if python scripts/harness/doctor.py --run-id "$HARNESS_RUN_ID" \
+              --env-file "docker/.env.harness.$HARNESS_RUN_ID" \
+              --nginx-url "http://localhost:$HARNESS_NGINX_PORT" \
+              --api-url "http://localhost:$HARNESS_API_PORT" \
+              --frontend-url "http://localhost:$HARNESS_WEB_PORT"; then
+              exit 0
+            fi
+            sleep 4
+          done
+          docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+          cat "artifacts/runs/$HARNESS_RUN_ID/doctor.json"
+          exit 1
 
       - name: Golden path mock smoke
         run: python scripts/harness/run_golden_path.py --scenario mock_smoke --run-id "$HARNESS_RUN_ID" --base-url "http://localhost:$HARNESS_NGINX_PORT" --api-url "http://localhost:$HARNESS_API_PORT"

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
 import { ProductionCanvasChatBar } from "../src/components/features/canvas/ProductionCanvasChatBar";
+import { initialProductionCanvasPlanningSettings } from "../src/components/features/canvas/productionCanvasPlanningSettings";
 import { emptyProductionCanvasContext } from "../src/components/features/canvas/productionCanvasContext";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -24,6 +25,7 @@ describe("ProductionCanvasChatBar", () => {
   it("announces canvas creation errors", () => {
     const utils = render(
       <ProductionCanvasChatBar
+        planningSettings={initialProductionCanvasPlanningSettings}
         context={emptyProductionCanvasContext}
         error="整体创建失败"
         onCreate={() => {}}
@@ -41,6 +43,7 @@ describe("ProductionCanvasChatBar", () => {
   it("marks whole-canvas creation busy", () => {
     const utils = render(
       <ProductionCanvasChatBar
+        planningSettings={initialProductionCanvasPlanningSettings}
         context={emptyProductionCanvasContext}
         onCreate={() => {}}
         onContextChange={() => {}}
@@ -60,6 +63,7 @@ describe("ProductionCanvasChatBar", () => {
     const changes: Array<[string, string]> = [];
     const utils = render(
       <ProductionCanvasChatBar
+        planningSettings={initialProductionCanvasPlanningSettings}
         assetOptions={{
           environments: [],
           episodes: [{ id: 12, name: "第 4 集 · 办公室危机" }],
@@ -92,6 +96,7 @@ describe("ProductionCanvasChatBar", () => {
     const changes: Array<[string, string]> = [];
     const utils = render(
       <ProductionCanvasChatBar
+        planningSettings={initialProductionCanvasPlanningSettings}
         assetOptions={{
           environments: [{ id: 22, name: "办公室" }],
           episodes: [],
@@ -127,6 +132,7 @@ describe("ProductionCanvasChatBar", () => {
     const modeChanges: string[] = [];
     const utils = render(
       <ProductionCanvasChatBar
+        planningSettings={initialProductionCanvasPlanningSettings}
         assetOptions={{
           environments: [],
           episodes: [],
@@ -147,10 +153,11 @@ describe("ProductionCanvasChatBar", () => {
       { container: dom.window.document.body },
     );
 
+    fireEvent.click(utils.getByLabelText("更多生产参数"));
     assert.ok(utils.getByLabelText("视频标题"));
-    assert.ok(utils.getByLabelText("视频时长"));
-    assert.ok(utils.getByLabelText("视频画幅"));
-    assert.ok(utils.getByLabelText("视频风格"));
+    assert.ok(utils.getByLabelText("成片秒数"));
+    assert.ok(utils.getByLabelText("生产画幅"));
+    assert.ok(utils.getByLabelText("视觉风格"));
     assert.equal(utils.queryByLabelText("剧集"), null);
     assert.equal(utils.queryByLabelText("剧本"), null);
     assert.equal(utils.queryByLabelText("任务 ID"), null);

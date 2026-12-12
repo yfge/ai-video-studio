@@ -119,8 +119,8 @@ export default function Register() {
 
   return (
     <OperatorAuthFrame
-      title="创建操作员账户"
-      subtitle="注册后进入统一 IP 中心工作台"
+      title="创建账户"
+      subtitle="使用此账户登录工作室"
       switchLabel="已有账户？"
       switchHref="/login"
       switchText="登录"

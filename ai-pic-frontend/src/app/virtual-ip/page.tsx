@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback } from "react";
-import { AuthGuard, OperatorPanel, OperatorShell } from "@/components/shared";
+import { useStudioCreation } from "@/hooks/useStudioCreation";
+import { useRouter } from "next/navigation";
+import { AuthGuard, OperatorShell } from "@/components/shared";
 import { useAlertModal } from "@/components/shared/modals/AlertModalProvider";
 import {
   VirtualIPCreateModal,
@@ -13,6 +14,7 @@ import { useListPagination } from "@/hooks/useListPagination";
 import type { VirtualIP } from "@/utils/api/types";
 
 function VirtualIPListContent() {
+  const router = useRouter();
   const { showAlert } = useAlertModal();
   const {
     virtualIPs,
@@ -26,13 +28,10 @@ function VirtualIPListContent() {
     prependVirtualIP,
   } = useVirtualIPList({ showAlert });
   const pagination = useListPagination(virtualIPs);
-  const handleCreated = useCallback(
-    (virtualIP: VirtualIP) => {
-      prependVirtualIP(virtualIP);
-      pagination.resetPage();
-    },
-    [pagination, prependVirtualIP],
-  );
+  const handleCreated = (virtualIP: VirtualIP) => {
+    prependVirtualIP(virtualIP);
+    router.push("/virtual-ip/" + virtualIP.business_id);
+  };
 
   const {
     showCreateForm,
@@ -49,19 +48,10 @@ function VirtualIPListContent() {
     handleCloseCreateForm,
   } = useVirtualIPCreateForm({ showAlert, onCreated: handleCreated });
 
-  return (
-    <OperatorShell
-      title="IP 项目"
-      subtitle="IP 资产是故事、剧集和生成任务的入口"
-      breadcrumb={["IP 中心", "IP 项目"]}
-    >
-      <OperatorPanel className="mb-5 p-4">
-        <h2 className="text-sm font-semibold text-gray-950">生产入口</h2>
-        <p className="mt-1 text-xs text-gray-500">
-          IP 资产用于组织角色、故事和剧集；新故事优先从这里选择角色资产。
-        </p>
-      </OperatorPanel>
+  useStudioCreation("role", () => setShowCreateForm(true));
 
+  return (
+    <OperatorShell title="虚拟角色">
       <VirtualIPListSection
         loading={loading}
         virtualIPs={pagination.items}

@@ -58,7 +58,7 @@ describe("Virtual IP image grid layout", () => {
     assert.doesNotMatch(className, /\bgrid-cols-2\b/);
   });
 
-  it("keeps the generation form full width instead of using a narrow 2xl rail", () => {
+  it("keeps generation above the gallery until there is room for a dedicated inspector", () => {
     const source = readFileSync(
       new URL(
         "../src/components/features/virtual-ip-images/VirtualIPImageManager.tsx",
@@ -67,12 +67,9 @@ describe("Virtual IP image grid layout", () => {
       "utf8",
     );
 
-    assert.doesNotMatch(
-      source,
-      /2xl:grid-cols-\[160px_minmax\(0,1fr\)_340px\]/,
-    );
-    assert.doesNotMatch(source, /2xl:col-span-1/);
-    assert.match(source, /lg:col-span-2/);
+    assert.match(source, /order-first md:col-span-2/);
+    assert.match(source, /xl:order-last xl:col-span-1/);
+    assert.ok(source.includes("xl:grid-cols-[144px_minmax(0,1fr)_340px]"));
   });
 
   it("forces the generation controls into one stable column inside the image manager", () => {

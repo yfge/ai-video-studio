@@ -9,28 +9,24 @@ import {
   type ProductionState,
   type WorkflowStepStatus,
 } from "./EpisodeWorkspaceProductionState";
-import type { TabKey } from "@/hooks/episode/useEpisodeWorkspaceController";
-import { SupportViewMenu } from "./EpisodeWorkspaceTimelineHeaderSupportMenu";
 
 export function EpisodeWorkspaceTimelineHeader({
   episode,
   scripts,
   selectedScriptId,
   productionState,
-  onTabChange,
-  onNavigateBack,
   onSelectScript,
   onPrimaryAction,
+  hideAction = false,
   singleVideoProject = false,
 }: {
   episode: Episode;
   scripts: Script[];
   selectedScriptId: number | null;
   productionState: ProductionState;
-  onTabChange: (tab: TabKey) => void;
-  onNavigateBack: () => void;
   onSelectScript: (scriptId: number | null) => void;
   onPrimaryAction: () => void;
+  hideAction?: boolean;
   singleVideoProject?: boolean;
 }) {
   const primaryActionVariant =
@@ -45,18 +41,18 @@ export function EpisodeWorkspaceTimelineHeader({
   return (
     <section
       data-episode-workspace-timeline-header="compact"
-      className="border-b border-gray-200 px-1 pb-0.5"
+      className="rounded-xl border border-gray-200 bg-white px-3 py-2"
     >
       <div
         data-episode-workspace-timeline-header-layout="responsive-workbar"
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-0.5 min-[760px]:grid-cols-[minmax(76px,auto)_minmax(16rem,26rem)_minmax(10rem,1fr)_auto] min-[760px]:gap-x-2 min-[760px]:gap-y-1"
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-0.5 min-[760px]:grid-cols-[minmax(76px,1fr)_minmax(16rem,26rem)_minmax(10rem,1fr)_auto] min-[760px]:gap-x-2 min-[760px]:gap-y-1"
       >
         <div className="order-1 min-w-0 min-[760px]:order-none">
-          <h1 className="truncate text-[13px] font-semibold leading-6 text-gray-950 min-[760px]:text-sm min-[760px]:leading-8">
+          <h2 className="truncate text-[13px] font-semibold leading-6 text-gray-950 min-[760px]:text-sm min-[760px]:leading-8">
             {singleVideoProject
               ? `单条视频：${episode.title}`
-              : `第${episode.episode_number}集: ${episode.title}`}
-          </h1>
+              : `第${episode.episode_number}集 · ${episode.title}`}
+          </h2>
         </div>
         <label
           data-workspace-script-select-slot="compact"
@@ -98,46 +94,44 @@ export function EpisodeWorkspaceTimelineHeader({
           <ProductionStepRail steps={productionState.steps} />
         </div>
         <div className="order-2 flex items-center justify-end gap-1.5 min-[760px]:order-none">
-          <button
-            type="button"
-            onClick={onPrimaryAction}
-            disabled={productionState.primaryAction.disabled}
-            aria-label={productionState.primaryAction.label}
-            title={productionState.primaryAction.label}
-            data-workspace-primary-action={productionState.primaryAction.kind}
-            data-workspace-primary-action-emphasis={
-              isMissingClipsAction ? "inline-warning" : "primary-button"
-            }
-            className={operatorButtonClass(
-              primaryActionVariant,
-              primaryActionClass,
-            )}
-          >
-            {isMissingClipsAction ? (
-              <>
-                <MissingClipsIcon />
-                <span
-                  data-workspace-primary-action-label="desktop-full"
-                  className="hidden min-[760px]:inline"
-                >
-                  {productionState.primaryAction.label}
-                </span>
-                <span
-                  aria-hidden="true"
-                  data-workspace-primary-action-label="mobile-short"
-                  className="min-[760px]:hidden"
-                >
-                  缺片段
-                </span>
-              </>
-            ) : (
-              productionState.primaryAction.label
-            )}
-          </button>
-          <SupportViewMenu
-            onNavigateBack={onNavigateBack}
-            onTabChange={onTabChange}
-          />
+          {!hideAction && (
+            <button
+              type="button"
+              onClick={onPrimaryAction}
+              disabled={productionState.primaryAction.disabled}
+              aria-label={productionState.primaryAction.label}
+              title={productionState.primaryAction.label}
+              data-workspace-primary-action={productionState.primaryAction.kind}
+              data-workspace-primary-action-emphasis={
+                isMissingClipsAction ? "inline-warning" : "primary-button"
+              }
+              className={operatorButtonClass(
+                primaryActionVariant,
+                primaryActionClass,
+              )}
+            >
+              {isMissingClipsAction ? (
+                <>
+                  <MissingClipsIcon />
+                  <span
+                    data-workspace-primary-action-label="desktop-full"
+                    className="hidden min-[760px]:inline"
+                  >
+                    {productionState.primaryAction.label}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    data-workspace-primary-action-label="mobile-short"
+                    className="min-[760px]:hidden"
+                  >
+                    缺片段
+                  </span>
+                </>
+              ) : (
+                productionState.primaryAction.label
+              )}
+            </button>
+          )}
         </div>
       </div>
     </section>

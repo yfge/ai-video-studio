@@ -2,19 +2,14 @@
 
 [中文](README_CN.md) | English
 
-AI video production workflow platform for professional short drama teams.
-Timeline-first, harness-tested, agent-assisted.
+A virtual IP studio for producing short videos and episodic stories with recurring characters.
 
-ai-video-studio is not a video generation model. It is an engineering workflow
-system for AI short-drama, film, and TV production. It brings story, script,
-audio, timeline, storyboard, assets, rendering, export, and test evidence into
-one production chain.
+Start a video from the dashboard or carry a character into a new project.
+Single videos open in the episode workspace. For a series, choose an episode first.
+Review candidate assets in the storyboard and edit the final sequence on the timeline.
 
-The core idea is to help creative teams collaborate around a playable
-`Timeline`, not around one-off model outputs. The current main chain is
-`audio -> timeline -> clip -> render -> export`: `Timeline` is the single source
-of truth (SSOT) for playable episode output, while Storyboard remains a visual
-support view and compatibility surface.
+Database upgrades, asset resolution and audio exports still have known issues.
+See the [task board](tasks.md) for release criteria and outstanding work.
 
 ## What It Does
 

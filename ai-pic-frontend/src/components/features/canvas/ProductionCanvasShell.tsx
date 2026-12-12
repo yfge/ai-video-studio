@@ -12,8 +12,7 @@ export function ProductionCanvasShell({
   return (
     <OperatorShell
       title="创作画布"
-      subtitle="从现有项目编排剧本、分镜、图片候选、视频候选和时间线"
-      breadcrumb={["IP 中心", "创作画布"]}
+      compactNavigation
       showGlobalSearch={false}
       rightSlot={<ProductionCanvasBackLink />}
     >

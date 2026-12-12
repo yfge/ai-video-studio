@@ -73,7 +73,7 @@ export function EpisodeTimelineMainPanel({
     <OperatorMainCanvas>
       <div
         data-episode-timeline-main-layout="timeline-and-assets"
-        className="space-y-3 bg-slate-100/70 p-2 min-[760px]:p-3"
+        className="space-y-4"
       >
         <EpisodeTimelineCanvasPanel
           tracks={tracks}
@@ -93,6 +93,7 @@ export function EpisodeTimelineMainPanel({
         />
         {clipProductionPanel}
         <section
+          id="episode-output"
           data-episode-render-strip="compact"
           data-episode-render-strip-surface="episode-output-asset"
           data-episode-render-strip-style="asset-footer"

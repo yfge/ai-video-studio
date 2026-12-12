@@ -109,6 +109,9 @@ function installAutoPlannerFetch({
     return jsonResponse({
       run_id: executeRunId,
       task_id: 44,
+      production_context: {
+        brief: { ready_for_execution: true, clarifications: [] },
+      },
       nodes: planNodes,
       selected_assets: { virtual_ips: [], environments: [] },
       skill_manifest: { version: "production_canvas.v1" },

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   OperatorPanel,
@@ -54,9 +55,15 @@ export function VirtualIPMemoryWorkspace({
 
   if (loading) return <OperatorState title="加载角色公共记忆…" />;
   if (error || !virtualIp)
-    return <OperatorState title={error || "Virtual IP 不存在"} tone="red" />;
+    return <OperatorState title={error || "角色不存在"} tone="red" />;
   return (
     <div className="space-y-4">
+      <Link
+        className="inline-block text-sm font-medium text-blue-700 hover:underline"
+        href={"/virtual-ip/" + virtualIpId + "#ip-memory"}
+      >
+        ← 返回角色
+      </Link>
       <OperatorPanel className="p-5">
         <div className="flex flex-wrap justify-between gap-3">
           <div>
@@ -64,10 +71,10 @@ export function VirtualIPMemoryWorkspace({
               {virtualIp.name} · 公共记忆
             </h1>
             <p className="mt-1 text-xs text-gray-500">
-              来自 Story 的内容必须人工编辑或批准；不会自动污染其他 Story。
+              来自项目的记忆需要人工确认，已开工项目的设定不会随之改变。
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <StatusPill tone="green">
               已审批{" "}
               {memories.filter((item) => item.status === "approved").length}
@@ -87,7 +94,7 @@ export function VirtualIPMemoryWorkspace({
           <OperatorTabs
             tabs={[
               { key: "approved", label: "已审批公共记忆" },
-              { key: "candidates", label: "Story 提升候选" },
+              { key: "candidates", label: "项目提名" },
             ]}
             active={tab}
             onChange={setTab}

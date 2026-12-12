@@ -10,8 +10,8 @@ import type {
   ScriptDialogue,
   ScriptDirection,
   ScriptScene,
-} from "@/hooks/useScriptDetail";
-import { toSceneNumber } from "@/hooks/useScriptDetail";
+} from "@/hooks/scriptDetailUtils";
+import { toSceneNumber } from "@/hooks/scriptDetailUtils";
 import { formatText } from "@/components/features/StoryboardFrameCard";
 import {
   OperatorContextRail,
@@ -59,7 +59,7 @@ export function ScriptScenesTab(props: ScriptScenesTabProps) {
   return (
     <OperatorWorkspace
       variant="rail-main-inspector"
-      className="h-[calc(100vh-18rem)] min-h-[560px]"
+      className="xl:h-[calc(100dvh-14rem)]! xl:min-h-[520px]!"
       rail={
         <OperatorContextRail
           title="场景列表"

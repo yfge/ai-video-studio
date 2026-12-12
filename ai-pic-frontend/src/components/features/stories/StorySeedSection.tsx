@@ -158,8 +158,8 @@ export function StorySeedSection({
   return (
     <OperatorPanel>
       <OperatorSectionHeader
-        title="1. 故事大纲（Story Seed）"
-        subtitle="轻量初始条件；商业节奏、可拍性和连续性在下游检查"
+        title="故事大纲"
+        subtitle="设定主角、目标和冲突，生成剧集时沿用。"
         action={
           <div className="flex items-center gap-2">
             <StatusPill tone={status === "confirmed" ? "green" : "gray"}>

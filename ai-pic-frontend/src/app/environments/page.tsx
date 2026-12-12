@@ -4,8 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AuthGuard,
-  OperatorPanel,
-  OperatorSectionHeader,
+  operatorInputClass,
   OperatorShell,
   operatorButtonClass,
 } from "@/components/shared";
@@ -24,7 +23,14 @@ function EnvironmentsPageContent() {
   const [list, setList] = useState<Environment[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const pagination = useListPagination(list);
+  const [query, setQuery] = useState("");
+  const filtered = list.filter((env) =>
+    [env.name, env.category, ...(env.tags || [])]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+  const pagination = useListPagination(filtered);
 
   const load = useCallback(async () => {
     try {
@@ -71,35 +77,28 @@ function EnvironmentsPageContent() {
   };
 
   return (
-    <OperatorShell
-      title="环境资产"
-      subtitle="为 IP、故事和剧集场景维护可复用环境"
-      breadcrumb={["IP 中心", "环境资产"]}
-    >
-      <OperatorPanel className="mb-5">
-        <OperatorSectionHeader
-          title="环境资产"
-          subtitle="可直接接入 IP 环境池，也可在剧集时间轴绑定到场景"
-          action={
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowCreateForm(true)}
-                className={operatorButtonClass("primary")}
-              >
-                创建环境
-              </button>
-              <button
-                onClick={() => void load()}
-                className={operatorButtonClass("secondary")}
-              >
-                刷新
-              </button>
-            </div>
-          }
+    <OperatorShell title="场景环境">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <input
+          type="search"
+          aria-label="搜索场景"
+          placeholder="搜索名称、类别或标签"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            pagination.resetPage();
+          }}
+          className={operatorInputClass("h-10! w-full sm:w-72 text-sm!")}
         />
-      </OperatorPanel>
-
+        <button
+          onClick={() => setShowCreateForm(true)}
+          className={operatorButtonClass("primary", "h-10!")}
+        >
+          ＋ 新建场景
+        </button>
+      </div>
       <EnvironmentList
+        searching={!!query.trim()}
         loading={loading}
         list={pagination.items}
         onRefresh={() => void load()}
@@ -114,8 +113,9 @@ function EnvironmentsPageContent() {
         open={showCreateForm}
         onClose={() => setShowCreateForm(false)}
         onCreated={(env) => {
+          setQuery("");
           setList((prev) => [env, ...prev]);
-          pagination.resetPage();
+          router.push("/environments/" + (env.business_id || env.id));
         }}
       />
     </OperatorShell>

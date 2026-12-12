@@ -1,22 +1,11 @@
 "use client";
 
-import { StatusPill } from "@/components/shared";
 import type {
   StoryCharacter,
   VirtualIPEnvironmentLink,
 } from "@/utils/api/types";
 
 export { StorySeedSection as StoryOutlineSection } from "./StorySeedSection";
-
-export function ReadyCell({ ready }: { ready: boolean }) {
-  return (
-    <td className="px-4 py-4">
-      <StatusPill tone={ready ? "green" : "gray"}>
-        {ready ? "已就绪" : "未开始"}
-      </StatusPill>
-    </td>
-  );
-}
 
 export function CharacterChip({ character }: { character: StoryCharacter }) {
   return (

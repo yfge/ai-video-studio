@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { taskAPI } from "@/utils/api/endpoints";
 import type { ProductionCanvasResolvedContext } from "@/utils/api/types";
 import type { ProductionCanvasNode } from "./productionCanvasModel";
@@ -56,7 +56,9 @@ export function useProductionCanvasTaskSync({
     captureStateIdentity,
   );
   const nodesRef = useRef(nodes);
-  nodesRef.current = nodes;
+  useLayoutEffect(() => {
+    nodesRef.current = nodes;
+  }, [nodes]);
   const activeIdentity = runGuard.current;
 
   useEffect(() => {

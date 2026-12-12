@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   OperatorMainCanvas,
   OperatorPanel,
@@ -50,6 +51,12 @@ export function StoryMemoryWorkspace({ storyId }: { storyId: string }) {
       variant="main-inspector"
       main={
         <OperatorMainCanvas className="space-y-4">
+          <Link
+            href={"/stories/" + storyId}
+            className="inline-block text-sm font-medium text-blue-700 hover:underline"
+          >
+            ← 返回项目
+          </Link>
           <MemoryHeader state={state} />
           <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
             <MemoryFilterPanel state={state} characters={characters} />
@@ -104,7 +111,7 @@ function MemoryHeader({
           </h1>
           <div className="mt-2 flex flex-wrap gap-2">
             <StatusPill tone="blue">
-              branch {summary?.canon_branch_id || "main"}
+              分支 {summary?.canon_branch_id || "main"}
             </StatusPill>
             <StatusPill tone="gray">
               私有 {summary?.private_memory_count || 0}
@@ -113,10 +120,10 @@ function MemoryHeader({
               待审核 {summary?.pending_count || 0}
             </StatusPill>
             <StatusPill tone={summary?.stale_count ? "red" : "gray"}>
-              stale {summary?.stale_count || 0}
+              已过期 {summary?.stale_count || 0}
             </StatusPill>
             <StatusPill tone="gray">
-              snapshot {summary?.latest_snapshot_hash?.slice(0, 8) || "未构建"}
+              快照 {summary?.latest_snapshot_hash?.slice(0, 8) || "未构建"}
             </StatusPill>
           </div>
         </div>
@@ -126,7 +133,7 @@ function MemoryHeader({
             onClick={() => void state.extract("story_seed")}
             className={operatorButtonClass("secondary")}
           >
-            从 Story Seed 提取
+            从故事大纲提取
           </button>
           <button
             type="button"
@@ -138,8 +145,7 @@ function MemoryHeader({
         </div>
       </div>
       <p className="mt-3 text-xs text-gray-500" aria-live="polite">
-        {state.taskMessage ||
-          "查看、筛选和审核不调用模型；提取按钮会创建显式异步任务。"}
+        {state.taskMessage || "提取后可在任务队列查看进度。"}
       </p>
     </OperatorPanel>
   );

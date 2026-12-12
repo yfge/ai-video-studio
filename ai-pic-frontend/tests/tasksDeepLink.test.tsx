@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
@@ -51,7 +51,7 @@ describe("TasksPage deep link", () => {
             status: "pending",
             created_at: "2026-07-02T00:00:00Z",
             user_id: 1,
-            parameters: {},
+            parameters: { episode_id: 15 },
           },
         }),
         { headers: { "content-type": "application/json" } },
@@ -76,6 +76,14 @@ describe("TasksPage deep link", () => {
       assert.ok(utils.getByText("正在查看任务 #77"));
       assert.ok(utils.container.querySelector("[data-focused-task='true']"));
       await waitFor(() => assert.ok(utils.getByText("任务ID：77")));
+      assert.equal(
+        utils
+          .getByRole("link", { name: "打开关联内容 →" })
+          .getAttribute("href"),
+        "/episodes/15/workspace?tab=script&taskId=77",
+      );
+      fireEvent.click(utils.getByRole("button", { name: "收起详情" }));
+      await waitFor(() => assert.equal(utils.queryByText("任务ID：77"), null));
       assert.equal(
         utils.getByRole("link", { name: "查看全部任务" }).getAttribute("href"),
         "/tasks",
