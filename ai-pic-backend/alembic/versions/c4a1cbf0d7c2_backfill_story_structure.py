@@ -2,25 +2,20 @@
 
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Tuple
 
 import sqlalchemy as sa
 from alembic import op
-from app.models.script import Script
-from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[2]
-import sys
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.prototype_story_structure_migration import (  # noqa: E402
-    assemble_payload,
-    load_live_payloads,
-)
+from scripts.prototype_story_structure_migration import assemble_payload  # noqa: E402
 
 # revision identifiers, used by Alembic.
 revision = "c4a1cbf0d7c2"
@@ -79,10 +74,17 @@ def _materialize_payload(
         insert_data.setdefault("is_deleted", False)
         insert_data.setdefault("created_at", timestamp)
         insert_data.setdefault("updated_at", timestamp)
-        result = connection.execute(
-            tables["story_treatments"].insert().values(**insert_data)
+        treatments = tables["story_treatments"]
+        inserted_id = connection.scalar(
+            sa.select(treatments.c.id).where(
+                treatments.c.story_id == row["story_id"],
+                treatments.c.revision_number == row["revision_number"],
+            )
         )
-        inserted_id = result.inserted_primary_key[0]
+        if inserted_id is None:
+            inserted_id = connection.execute(
+                treatments.insert().values(**insert_data)
+            ).inserted_primary_key[0]
         treatment_id_map[(insert_data["story_id"], insert_data["revision_number"])] = (
             inserted_id
         )
@@ -101,11 +103,31 @@ def _materialize_payload(
         insert_data["story_treatment_id"] = treatment_id_map.get(treatment_key)
         insert_data.setdefault("created_at", timestamp)
         insert_data.setdefault("updated_at", timestamp)
-        result = connection.execute(
-            tables["story_step_outlines"].insert().values(**insert_data)
-        )
-        inserted_id = result.inserted_primary_key[0]
+        outlines = tables["story_step_outlines"]
+        parent = outlines.c.story_treatment_id == insert_data["story_treatment_id"]
         proto_id = meta_blob.get("prototype_outline_id")
+        # Script versions share an episode's outlines. The historical unique
+        # index numbers outlines across the entire treatment, including episodes.
+        inserted_id = connection.scalar(
+            sa.select(outlines.c.id).where(
+                parent,
+                outlines.c.episode_id == row["episode_id"],
+                outlines.c.metadata["prototype_outline_id"].as_integer() == proto_id,
+            )
+        )
+        if inserted_id is None:
+            collision = connection.scalar(
+                sa.select(outlines.c.id).where(
+                    parent, outlines.c.sequence_number == row["sequence_number"]
+                )
+            )
+            if collision is not None:
+                insert_data["sequence_number"] = 1 + connection.scalar(
+                    sa.select(sa.func.max(outlines.c.sequence_number)).where(parent)
+                )
+            inserted_id = connection.execute(
+                outlines.insert().values(**insert_data)
+            ).inserted_primary_key[0]
         if proto_id is not None:
             outline_id_map[int(proto_id)] = inserted_id
 
@@ -179,21 +201,60 @@ def upgrade() -> None:
     if not _tables_available(bind):
         return
 
-    session = Session(bind=bind)
-    try:
-        scripts: List[Script] = session.query(Script).all()
-        for script in scripts:
-            if _has_normalized_rows(bind, script.id):
-                continue
-            story_payload, episode_payload, script_payload = load_live_payloads(
-                session, script.id
-            )
-            payload, _warnings = assemble_payload(
-                story_payload, episode_payload, script_payload
-            )
-            _materialize_payload(bind, payload)
-    finally:
-        session.close()
+    # Read the columns present at this revision, including their JSON types.
+    metadata = sa.MetaData()
+    stories, episodes, scripts = (
+        sa.Table(name, metadata, autoload_with=bind)
+        for name in ("stories", "episodes", "scripts")
+    )
+    source = scripts.join(episodes, scripts.c.episode_id == episodes.c.id).join(
+        stories, episodes.c.story_id == stories.c.id
+    )
+    fields = (
+        stories.c[
+            "id",
+            "title",
+            "genre",
+            "theme",
+            "target_audience",
+            "world_building",
+            "premise",
+            "synopsis",
+        ],
+        episodes.c[
+            "id",
+            "story_id",
+            "episode_number",
+            "title",
+            "summary",
+            "duration_minutes",
+            "scene_count",
+            "plot_points",
+        ],
+        scripts.c[
+            "id",
+            "episode_id",
+            "title",
+            "content",
+            "scenes",
+            "dialogues",
+            "stage_directions",
+            "storyboard_plan",
+        ],
+    )
+    statement = (
+        sa.select(*(col for group in fields for col in group))
+        .select_from(source)
+        .order_by(stories.c.id, episodes.c.episode_number, scripts.c.id)
+    )
+    for row in bind.execute(statement).mappings():
+        if _has_normalized_rows(bind, row[scripts.c.id]):
+            continue
+        story, episode, script = (
+            {column.name: row[column] for column in group} for group in fields
+        )
+        payload, _warnings = assemble_payload(story, episode, script)
+        _materialize_payload(bind, payload)
 
 
 def downgrade() -> None:
@@ -211,7 +272,8 @@ def downgrade() -> None:
     def _delete(name: str, where_clause):
         bind.execute(tables[name].delete().where(where_clause))
 
-    marker_expr = lambda table: table.c.metadata["migration_revision"].as_string() == revision  # type: ignore
+    def marker_expr(table):
+        return table.c.metadata["migration_revision"].as_string() == revision
 
     _delete("shots", marker_expr(tables["shots"]))
     _delete("scene_beats", marker_expr(tables["scene_beats"]))

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   OperatorModalFrame,
   operatorButtonClass,
@@ -9,7 +9,11 @@ import {
   operatorTextareaClass,
 } from "@/components/shared";
 import { storyAPI } from "@/utils/api/endpoints";
-import type { SingleVideoProjectResponse, VirtualIP } from "@/utils/api/types";
+import type {
+  SingleVideoProjectRequest,
+  SingleVideoProjectResponse,
+  VirtualIP,
+} from "@/utils/api/types";
 import { singleVideoProjectTitle } from "@/utils/singleVideoProject";
 
 interface Props {
@@ -32,6 +36,7 @@ function VideoForm({
   initialRole = "",
   loading,
 }: Omit<Props, "open">) {
+  const lastRequest = useRef<{ body: string; key: string } | null>(null);
   const [role, setRole] = useState(initialRole);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +58,7 @@ function VideoForm({
     setSubmitting(true);
     setError(null);
     try {
-      const response = await storyAPI.createSingleVideoProject({
+      const payload: SingleVideoProjectRequest = {
         title: singleVideoProjectTitle(field("title"), prompt),
         prompt,
         ...(duration === 30
@@ -63,7 +68,19 @@ function VideoForm({
         style: field("style") || undefined,
         virtual_ip_id: role ? Number(role) : undefined,
         start_generation: true,
-      });
+      };
+      const body = JSON.stringify(payload);
+      if (lastRequest.current?.body !== body) {
+        const key = Array.from(
+          crypto.getRandomValues(new Uint8Array(16)),
+          (byte) => byte.toString(16).padStart(2, "0"),
+        ).join("");
+        lastRequest.current = { body, key };
+      }
+      const response = await storyAPI.createSingleVideoProject(
+        payload,
+        lastRequest.current.key,
+      );
       if (!response.success || !response.data) {
         setError(response.error || "单条视频创建失败");
         return;

@@ -9,6 +9,7 @@ Snapshot summary derived from current SQLAlchemy models and Alembic history.
 - `images`
 - `scripts`
 - `tasks`
+- `single_video_creations`
 - `video_generation_tasks`
 - `llm_invocations`
 - `story_novel_exports`
@@ -27,6 +28,7 @@ Snapshot summary derived from current SQLAlchemy models and Alembic history.
 
 ## Migration Surface
 
+- Single-video request deduplication and task delivery: `c7d8e9f0b1a2_single_video_creations.py`
 - Initial migration: `919189f166fc_initial_migration.py`
 - Story structure tables: `a1b2c3d4e5f6_add_story_structure_tables.py`
 - Business id / soft delete: `b9b5c7e3a8d1_add_business_id_and_soft_delete.py`

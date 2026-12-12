@@ -78,12 +78,9 @@ def test_single_video_project_reuses_assets_and_queues_existing_script_pipeline(
     db_session.commit()
     dispatched = {}
 
-    def fake_delay(task_id, params, user_id):
-        dispatched.update(task_id=task_id, params=params, user_id=user_id)
-
     monkeypatch.setattr(
-        "app.services.script.generation_queue.script_generate_task.delay",
-        fake_delay,
+        "app.services.single_video_dispatch.generate_single_video_script.delay",
+        lambda task_id: dispatched.update(task_id=task_id),
     )
 
     response = client.post(
@@ -114,7 +111,7 @@ def test_single_video_project_reuses_assets_and_queues_existing_script_pipeline(
         in params["additional_requirements"]
     )
     assert dispatched["task_id"] == task.id
-    assert dispatched["params"]["episode_id"] == payload["episode_id"]
+    assert params["episode_id"] == payload["episode_id"]
     assert payload["context"]["virtual_ip_id"] == virtual_ip.id
     assert payload["context"]["environment_id"] == environment.id
 

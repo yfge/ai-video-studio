@@ -7,7 +7,8 @@ from alembic import op
 revision = "9c1a2b3c4d5e"
 down_revision = "b7f9e6d3c2a1"
 branch_labels = None
-depends_on = None
+# The sibling revision creates the table this revision alters.
+depends_on = "6b747471077a"
 
 
 def upgrade() -> None:

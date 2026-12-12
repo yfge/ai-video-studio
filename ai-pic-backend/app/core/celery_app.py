@@ -56,6 +56,11 @@ celery_app.conf.update(
     task_time_limit=1800,
     task_soft_time_limit=1500,
     beat_schedule={
+        "dispatch-single-videos": {
+            "task": "tasks.dispatch_single_videos",
+            "schedule": timedelta(seconds=5),
+            "options": {"expires": 10},
+        },
         "poll-video-generation-tasks": {
             "task": "tasks.video_generation_poll",
             "schedule": timedelta(seconds=30),
@@ -73,6 +78,7 @@ celery_app.conf.update(
 for _task_module in (
     "app.services.task_worker",
     "app.services.task_worker_scene_grid",
+    "app.services.task_worker_single_video",
     "app.services.task_worker_script_quality",
     "app.services.task_worker_storyboard_media",
     "app.services.task_worker_timeline_keyframes",

@@ -28,7 +28,7 @@ def build_script_generation_task_params(
     return params
 
 
-def queue_script_generation_task(
+def prepare_script_generation_task(
     db: Session,
     user: User,
     request: ScriptGenerationRequest,
@@ -49,8 +49,30 @@ def queue_script_generation_task(
         target_business_id=target_business_id,
     )
     db.add(task)
+    db.flush()
+    return task
+
+
+def queue_script_generation_task(
+    db: Session,
+    user: User,
+    request: ScriptGenerationRequest,
+    *,
+    title: str | None = None,
+    description: str = "异步剧本生成",
+    prompt: str | None = None,
+    target_business_id: str | None = None,
+) -> Task:
+    task = prepare_script_generation_task(
+        db,
+        user,
+        request,
+        title=title,
+        description=description,
+        prompt=prompt,
+        target_business_id=target_business_id,
+    )
     db.commit()
     db.refresh(task)
-
-    script_generate_task.delay(task.id, params, user.id)
+    script_generate_task.delay(task.id, json.loads(task.parameters), user.id)
     return task

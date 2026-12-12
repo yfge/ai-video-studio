@@ -98,11 +98,13 @@ async function generateStoryAsync(
 
 async function createSingleVideoProject(
   data: SingleVideoProjectRequest,
+  requestKey?: string,
 ): Promise<ApiResponse<SingleVideoProjectResponse>> {
   return httpClient<SingleVideoProjectResponse>(
     "/api/v1/stories/single-video",
     {
       method: "POST",
+      headers: requestKey ? { "Idempotency-Key": requestKey } : undefined,
       body: JSON.stringify(data),
     },
   );

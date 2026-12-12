@@ -4,6 +4,7 @@ const role = { id: 5, business_id: "ip-5", name: "北辰", tags: ["歌手"] };
 
 async function openStudio(page: Page) {
   const requests: unknown[] = [];
+  const keys: string[] = [];
   await page.addInitScript(() => {
     if (location.origin !== "http://127.0.0.1:3197") return;
     localStorage.setItem("auth_token", "studio-test-only");
@@ -17,6 +18,7 @@ async function openStudio(page: Page) {
     const path = new URL(request.url()).pathname;
     if (path === "/api/v1/stories/single-video") {
       requests.push(request.postDataJSON());
+      keys.push(request.headers()["idempotency-key"]);
       return route.fulfill({
         status: 422,
         json: { detail: "视频描述需要补充" },
@@ -28,7 +30,7 @@ async function openStudio(page: Page) {
     return route.fulfill({ json: [] });
   });
   await page.goto("/");
-  return requests;
+  return { requests, keys };
 }
 
 for (const width of [1440, 390]) {
@@ -38,7 +40,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    const requests = await openStudio(page);
+    const { requests, keys } = await openStudio(page);
     const portrait = page.getByRole("link", { name: "查看角色 北辰" });
     const capture = async (name: string) => {
       expect(
@@ -73,18 +75,27 @@ for (const width of [1440, 390]) {
     await expect(page.getByText("视频描述需要补充")).toBeVisible();
     await expect(prompt).toHaveValue("北辰在海边试唱新歌");
     await capture("create-error");
+    await submit.click();
+    await expect.poll(() => keys.length).toBe(2);
+    expect(keys[0]).toMatch(/^[0-9a-f]{32}$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(requests[1]).toEqual(requests[0]);
+    await prompt.fill("北辰在剧院排练");
+    await submit.click();
+    await expect.poll(() => keys.length).toBe(3);
+    expect(keys[2]).not.toBe(keys[0]);
     await page.getByRole("button", { name: "取消", exact: true }).click();
     await expect(prompt).toHaveCount(0);
     await page.reload();
     await expect(page.getByText("项目列表", { exact: true })).toBeVisible();
     await expect(prompt).toHaveCount(0);
-    expect(requests).toEqual([
+    expect(requests[0]).toEqual(
       expect.objectContaining({
         virtual_ip_id: 5,
         duration_seconds: 30,
         prompt: "北辰在海边试唱新歌",
       }),
-    ]);
+    );
     expect(errors).toEqual([]);
   });
 }

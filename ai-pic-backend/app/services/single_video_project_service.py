@@ -1,23 +1,31 @@
 from __future__ import annotations
 
+import hashlib
+import logging
 import math
 from dataclasses import dataclass
+from datetime import datetime
+from uuid import uuid4
 
-from app.core.exceptions import ValidationError
-from app.models.script import Episode, Story, StoryCharacter
+from app.core.celery_app import celery_app
+from app.core.exceptions import ConflictError
+from app.models.script import Episode
+from app.models.single_video_creation import SingleVideoCreation
+from app.models.task import Task
 from app.models.user import User
-from app.repositories.environment_repository import EnvironmentRepository
-from app.repositories.virtual_ip_environment_repository import (
-    VirtualIPEnvironmentRepository,
+from app.repositories.single_video_creation_repository import (
+    SingleVideoCreationRepository,
 )
-from app.repositories.virtual_ip_repository import VirtualIPRepository
 from app.schemas.production_canvas import ProductionCanvasResolvedContext
 from app.schemas.single_video_project import (
     SingleVideoProjectRequest,
     SingleVideoProjectResponse,
 )
-from app.services.script.generation_queue import queue_script_generation_task
+from app.services.script.generation_queue import prepare_script_generation_task
+from app.services.single_video_dispatch import deliver_single_video_task
 from app.services.single_video_generation import build_single_video_script_request
+from app.services.single_video_hierarchy import create_single_video_hierarchy
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 
@@ -59,155 +67,111 @@ def create_single_video_project(
     db: Session,
     user: User,
     request: SingleVideoProjectRequest,
+    *,
+    request_key: str | None = None,
 ) -> SingleVideoProjectResponse:
-    spec = _resolve_project_spec(request)
-    virtual_ip = (
-        VirtualIPRepository(db).get_owned_by_id(request.virtual_ip_id, user)
-        if request.virtual_ip_id
-        else None
-    )
-    environment = (
-        EnvironmentRepository(db).get_owned_by_identifier(
-            request.environment_id,
-            user,
-        )
-        if request.environment_id
-        else None
-    )
-    if virtual_ip and environment:
-        linked = VirtualIPEnvironmentRepository(db).get_pair(
-            virtual_ip_id=int(virtual_ip.id),
-            environment_id=int(environment.id),
-        )
-        if linked is None:
-            raise ValidationError(
-                "environment_id 不属于指定 virtual_ip_id 的环境资源池",
-                field="environment_id",
-            )
-
-    metadata = _project_metadata(request, spec=spec)
-    main_characters = (
-        [
-            {
-                "name": virtual_ip.name,
-                "role": "protagonist",
-                "virtual_ip_id": int(virtual_ip.id),
-            }
-        ]
-        if virtual_ip
-        else None
-    )
-    story = Story(
-        user_id=user.id,
-        workflow_mode="direct",
-        title=request.title,
-        story_format="short_drama",
-        genre="single_video",
-        theme=request.style,
-        duration_minutes=spec.duration_minutes,
-        default_aspect_ratio=spec.aspect_ratio,
-        premise=request.prompt,
-        synopsis=request.prompt,
-        main_characters=main_characters,
-        setting_location=environment.name if environment else None,
-        generation_prompt=request.prompt,
-        generation_params={"source": "single_video_project"},
-        tags=["single-video"],
-        extra_metadata=metadata,
-    )
-
+    key = request_key or uuid4().hex
+    digest = hashlib.sha256(request.model_dump_json().encode()).hexdigest()
+    creations = SingleVideoCreationRepository(db)
+    user_id = int(user.id)
+    existing = creations.get(user_id, key)
+    if existing is not None:
+        return _creation_response(db, existing, request, digest)
     try:
-        db.add(story)
-        db.flush()
-        episode = Episode(
-            story_id=story.id,
-            story_business_id=story.business_id,
-            episode_number=1,
-            title=request.title,
-            summary=request.prompt,
-            duration_minutes=spec.duration_minutes,
-            aspect_ratio=spec.aspect_ratio,
-            generation_prompt=request.prompt,
-            generation_params={"source": "single_video_project"},
-            tags=["single-video"],
-            extra_metadata=metadata,
-        )
-        db.add(episode)
-        db.flush()
-
-        if virtual_ip:
-            db.add(
-                StoryCharacter(
-                    story_id=story.id,
-                    story_business_id=story.business_id,
-                    virtual_ip_id=virtual_ip.id,
-                    virtual_ip_business_id=virtual_ip.business_id,
-                    character_name=virtual_ip.name,
-                    role_type="protagonist",
-                    importance=5,
-                    background=virtual_ip.description,
-                )
-            )
-
-        metadata = _project_metadata(
-            request,
-            spec=spec,
-            episode_id=int(episode.id),
-        )
-        story.extra_metadata = metadata
-        episode.extra_metadata = metadata
-        db.flush()
-
-        task = None
-        if request.start_generation:
-            task = queue_script_generation_task(
-                db,
-                user,
-                build_single_video_script_request(
-                    episode_id=int(episode.id),
-                    prompt=request.prompt,
-                    duration_seconds=spec.duration_seconds,
-                    aspect_ratio=spec.aspect_ratio,
-                    style=request.style,
-                ),
-                title=f"生成单条视频剧本 - {request.title}",
-                description="单条视频项目的剧本与 Timeline 生成",
-                prompt=request.prompt,
-                target_business_id=episode.business_id,
-            )
-            metadata = _project_metadata(
-                request,
-                spec=spec,
-                episode_id=int(episode.id),
-                task_id=int(task.id),
-            )
-            story.extra_metadata = metadata
-            episode.extra_metadata = metadata
-            db.commit()
-        else:
-            db.commit()
-
-        db.refresh(story)
-        db.refresh(episode)
-        context = ProductionCanvasResolvedContext(
-            virtual_ip_id=int(virtual_ip.id) if virtual_ip else None,
-            environment_id=int(environment.id) if environment else None,
-            story_id=int(story.id),
-            episode_id=int(episode.id),
-            task_id=int(task.id) if task else None,
-        )
-        return SingleVideoProjectResponse(
-            story_id=int(story.id),
-            story_business_id=story.business_id,
-            episode_id=int(episode.id),
-            episode_business_id=episode.business_id,
-            task_id=int(task.id) if task else None,
-            task_status=task.status.value if task else None,
-            context=context,
-        )
+        creation = _prepare_creation(db, user, request, key, digest)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # A concurrent retry may have committed the same request first.
+        existing = creations.get(user_id, key)
+        if existing is None:
+            raise
+        return _creation_response(db, existing, request, digest)
     except Exception:
         db.rollback()
         raise
+
+    if creation.task_id is not None and celery_app.conf.task_always_eager:
+        # Lite mode has no beat service. Run only after the project is committed.
+        try:
+            deliver_single_video_task(db, creation.task_id)
+        except Exception:
+            db.rollback()
+            logging.getLogger(__name__).exception("Eager single-video delivery failed")
+            creations.fail_eager_delivery(creation.task_id, user_id)
+    return _creation_response(db, creation, request, digest)
+
+
+def _prepare_creation(
+    db: Session, user: User, request: SingleVideoProjectRequest, key: str, digest: str
+) -> SingleVideoCreation:
+    spec = _resolve_project_spec(request)
+    story, episode = create_single_video_hierarchy(
+        db, user, request, spec.duration_minutes, spec.aspect_ratio
+    )
+    task = None
+    if request.start_generation:
+        task = prepare_script_generation_task(
+            db,
+            user,
+            build_single_video_script_request(
+                episode_id=int(episode.id),
+                prompt=request.prompt,
+                duration_seconds=spec.duration_seconds,
+                aspect_ratio=spec.aspect_ratio,
+                style=request.style,
+            ),
+            title=f"生成单条视频剧本 - {request.title}",
+            description="单条视频项目的剧本与 Timeline 生成",
+            prompt=request.prompt,
+            target_business_id=episode.business_id,
+        )
+    metadata = _project_metadata(
+        request, spec=spec, episode_id=episode.id, task_id=task.id if task else None
+    )
+    story.extra_metadata = metadata
+    episode.extra_metadata = metadata
+    creation = SingleVideoCreation(
+        user_id=user.id,
+        request_key=key,
+        request_hash=digest,
+        episode_id=episode.id,
+        task_id=task.id if task else None,
+        dispatch_after=datetime.utcnow() if task else None,
+    )
+    db.add(creation)
+    return creation
+
+
+def _creation_response(
+    db: Session,
+    creation: SingleVideoCreation,
+    request: SingleVideoProjectRequest,
+    digest: str,
+) -> SingleVideoProjectResponse:
+    if creation.request_hash != digest:
+        raise ConflictError("该请求标识已用于不同的视频创建参数")
+    episode = db.get(Episode, creation.episode_id)
+    story = episode.story
+    if story.is_deleted or episode.is_deleted:
+        raise ConflictError("该请求创建的项目已删除")
+    task = db.get(Task, creation.task_id) if creation.task_id is not None else None
+    context = ProductionCanvasResolvedContext(
+        virtual_ip_id=request.virtual_ip_id,
+        environment_id=request.environment_id,
+        story_id=story.id,
+        episode_id=episode.id,
+        task_id=creation.task_id,
+    )
+    return SingleVideoProjectResponse(
+        story_id=story.id,
+        story_business_id=story.business_id,
+        episode_id=episode.id,
+        episode_business_id=episode.business_id,
+        task_id=creation.task_id,
+        task_status=task.status.value if task else None,
+        context=context,
+    )
 
 
 def _resolve_project_spec(

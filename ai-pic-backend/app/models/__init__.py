@@ -11,6 +11,7 @@ from .narrative_memory import (
     NarrativeEvent,
 )
 from .script import Episode, Script, ScriptTemplate, Story, StoryCharacter
+from .single_video_creation import SingleVideoCreation
 from .story_novel_export import StoryNovelChapter, StoryNovelExport
 from .story_structure import (
     Environment,
@@ -53,6 +54,7 @@ __all__ = [
     "VirtualIP",
     "VirtualIPImage",
     "VirtualIPEnvironment",
+    "SingleVideoCreation",
     "Story",
     "Episode",
     "EpisodeCharacter",
