@@ -46,9 +46,9 @@ def test_generate_script_dialogue_fallback(client, db_session, monkeypatch):
         )
 
     monkeypatch.setattr(
-        ai_module.ai_service.ai_manager,
-        "generate_text",
-        fake_generate_text,
+        ai_module.ai_service,
+        "ai_manager",
+        SimpleNamespace(generate_text=fake_generate_text),
     )
 
     payload = {
