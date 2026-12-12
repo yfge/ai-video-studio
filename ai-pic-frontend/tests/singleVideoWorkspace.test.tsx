@@ -65,8 +65,6 @@ describe("single-video workspace", () => {
           primaryAction: { kind: "generate-script", label: "生成剧本" },
         }}
         singleVideoProject
-        onTabChange={() => {}}
-        onNavigateBack={() => {}}
         onSelectScript={() => {}}
         onPrimaryAction={() => {}}
       />,

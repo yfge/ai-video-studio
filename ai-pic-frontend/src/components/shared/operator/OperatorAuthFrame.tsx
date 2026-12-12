@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OperatorPanel } from "./OperatorPrimitives";
+import { StudioMark } from "./StudioSidebar";
 
 export function OperatorAuthFrame({
   title,
@@ -18,57 +19,32 @@ export function OperatorAuthFrame({
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-[#f5f6f8] px-4 py-10 text-gray-950">
-      <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-6xl items-center">
-        <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <section className="hidden flex-col justify-between border-l border-gray-300 pl-6 lg:flex">
-            <div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-gray-950 text-sm font-semibold text-white">
-                AI
-              </div>
-              <h1 className="mt-5 text-2xl font-semibold">IP 中心制作台</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-gray-600">
-                统一管理 IP、环境、故事、剧集、时间轴与生成任务。
-              </p>
-            </div>
-            <div className="grid max-w-xl grid-cols-3 gap-3 text-xs text-gray-500">
-              <span className="rounded-md border border-gray-200 bg-white px-3 py-2">
-                IP 资产
-              </span>
-              <span className="rounded-md border border-gray-200 bg-white px-3 py-2">
-                Timeline
-              </span>
-              <span className="rounded-md border border-gray-200 bg-white px-3 py-2">
-                任务审计
-              </span>
-            </div>
-          </section>
-          <OperatorPanel className="p-6">
-            <div className="mb-6">
-              <div className="text-xs font-medium text-gray-500">
-                Operator Access
-              </div>
-              <h2 className="mt-1 text-lg font-semibold text-gray-950">
-                {title}
-              </h2>
-              {subtitle ? (
-                <p className="mt-1 text-sm text-gray-500">{subtitle}</p>
-              ) : null}
-              {switchHref && switchText ? (
-                <p className="mt-3 text-xs text-gray-500">
-                  {switchLabel}{" "}
-                  <Link
-                    href={switchHref}
-                    className="font-medium text-blue-700 hover:text-blue-800"
-                  >
-                    {switchText}
-                  </Link>
-                </p>
-              ) : null}
-            </div>
-            {children}
-          </OperatorPanel>
+    <main className="grid min-h-dvh place-items-center bg-background px-4 py-10">
+      <div className="w-full max-w-[420px]">
+        <div className="mb-7 flex items-center justify-center gap-3 text-xl font-bold">
+          <StudioMark />
+          虚拟 IP 工作室
         </div>
+        <OperatorPanel className="p-6 shadow-sm sm:p-8">
+          <h1 className="text-xl font-semibold">{title}</h1>
+          {subtitle && (
+            <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+          )}
+          <div className="mt-6 [&_input]:h-10 [&_input]:text-sm [&_button]:min-h-10 [&_button]:text-sm">
+            {children}
+          </div>
+          {switchHref && switchText && (
+            <p className="mt-6 border-t border-gray-100 pt-5 text-center text-sm text-slate-500">
+              {switchLabel}{" "}
+              <Link
+                href={switchHref}
+                className="font-medium text-blue-700 hover:text-blue-800"
+              >
+                {switchText}
+              </Link>
+            </p>
+          )}
+        </OperatorPanel>
       </div>
     </main>
   );

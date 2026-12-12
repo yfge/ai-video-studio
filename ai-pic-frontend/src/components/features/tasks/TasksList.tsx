@@ -47,9 +47,7 @@ const getStatusText = (status: APITask["status"]) => {
 
 const formatTaskType = (taskType?: string) => {
   if (!taskType) return "—";
-  return TASK_TYPE_LABELS[taskType]
-    ? `${TASK_TYPE_LABELS[taskType]}（${taskType}）`
-    : taskType;
+  return TASK_TYPE_LABELS[taskType] ? TASK_TYPE_LABELS[taskType] : taskType;
 };
 
 export function TasksList({
@@ -77,14 +75,14 @@ export function TasksList({
       {tasks.map((task) => (
         <div
           key={task.id}
-          className={`px-4 py-3 ${
+          className={`min-w-0 px-4 py-4 [overflow-wrap:anywhere] ${
             focusedTaskId === task.id
               ? "bg-blue-50/70 ring-1 ring-blue-100"
               : ""
           }`}
           data-focused-task={focusedTaskId === task.id ? "true" : undefined}
         >
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex items-center gap-2">
                 <h3 className="truncate text-sm font-medium text-gray-950">
@@ -98,6 +96,14 @@ export function TasksList({
                 <p className="mb-2 text-xs text-gray-700">
                   进度：
                   <span className="text-gray-800">{task.progress_detail}</span>
+                </p>
+              )}
+              {task.error_message && (
+                <p
+                  role="alert"
+                  className="mb-2 rounded-md bg-red-50 p-2 text-sm text-red-800"
+                >
+                  {task.error_message}
                 </p>
               )}
               {task.prompt && (
@@ -122,18 +128,8 @@ export function TasksList({
                   <span>类型：{formatTaskType(task.task_type)}</span>
                 )}
               </div>
-              {expanded[task.id] ? (
-                <TaskDetails
-                  task={task}
-                  persistedStyle={persistedStyle[task.id]}
-                  persistedLoading={persistedLoading[task.id]}
-                />
-              ) : null}
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {task.status === "processing" && (
-                <span className="text-xs text-blue-700">生成中...</span>
-              )}
+            <div className="flex flex-wrap items-center gap-2">
               {task.status === "pending" && (
                 <button
                   onClick={() => onStart(task.id)}
@@ -160,6 +156,7 @@ export function TasksList({
                 {deletingTaskId === task.id ? "删除中..." : "删除"}
               </button>
               <button
+                aria-expanded={!!expanded[task.id]}
                 onClick={() => onToggleExpanded(task)}
                 className={operatorButtonClass("secondary")}
               >
@@ -167,6 +164,13 @@ export function TasksList({
               </button>
             </div>
           </div>
+          {expanded[task.id] ? (
+            <TaskDetails
+              task={task}
+              persistedStyle={persistedStyle[task.id]}
+              persistedLoading={persistedLoading[task.id]}
+            />
+          ) : null}
         </div>
       ))}
     </div>

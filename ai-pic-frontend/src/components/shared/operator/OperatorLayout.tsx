@@ -5,11 +5,12 @@ import {
   operatorClassNames,
 } from "./OperatorPrimitives";
 
-type WorkspaceVariant =
-  | "main"
-  | "rail-main"
-  | "main-inspector"
-  | "rail-main-inspector";
+const workspaceGrid = {
+  main: "grid-cols-1",
+  "rail-main": "xl:grid-cols-[300px_minmax(0,1fr)]",
+  "main-inspector": "xl:grid-cols-[minmax(0,1fr)_360px]",
+  "rail-main-inspector": "xl:grid-cols-[260px_minmax(0,1fr)_340px]",
+};
 
 export function OperatorWorkspace({
   rail,
@@ -21,23 +22,16 @@ export function OperatorWorkspace({
   rail?: ReactNode;
   main: ReactNode;
   inspector?: ReactNode;
-  variant?: WorkspaceVariant;
+  variant?: keyof typeof workspaceGrid;
   className?: string;
 }) {
-  const gridClass =
-    variant === "main"
-      ? "grid-cols-1"
-      : variant === "rail-main-inspector"
-      ? "xl:grid-cols-[260px_minmax(0,1fr)_340px]"
-      : variant === "main-inspector"
-      ? "xl:grid-cols-[minmax(0,1fr)_360px]"
-      : "xl:grid-cols-[300px_minmax(0,1fr)]";
-
   return (
     <div
       className={operatorClassNames(
-        "grid h-[calc(100vh-8.5rem)] min-h-[620px] gap-4 overflow-hidden",
-        gridClass,
+        "grid min-w-0 grid-cols-1 gap-4",
+        variant !== "main-inspector" &&
+          "xl:h-[calc(100dvh-8.5rem)] xl:min-h-[620px] xl:overflow-hidden",
+        workspaceGrid[variant],
         className,
       )}
     >
@@ -63,7 +57,10 @@ export function OperatorContextRail({
 }) {
   return (
     <OperatorPanel
-      className={operatorClassNames("min-h-0 overflow-hidden", className)}
+      className={operatorClassNames(
+        "flex min-h-0 flex-col overflow-hidden max-xl:max-h-80",
+        className,
+      )}
     >
       <OperatorSectionHeader
         title={title}
@@ -84,7 +81,10 @@ export function OperatorMainCanvas({
 }) {
   return (
     <div
-      className={operatorClassNames("min-h-0 overflow-y-auto pr-1", className)}
+      className={operatorClassNames(
+        "min-h-0 min-w-0 overflow-y-auto pr-1",
+        className,
+      )}
     >
       {children}
     </div>
@@ -107,7 +107,7 @@ export function OperatorInspector({
   return (
     <OperatorPanel
       className={operatorClassNames(
-        "min-h-0 overflow-hidden xl:sticky xl:top-20 xl:max-h-[calc(100vh-5rem)] xl:self-start",
+        "flex min-h-0 flex-col overflow-hidden xl:max-h-full xl:self-start",
         className,
       )}
     >
@@ -157,7 +157,7 @@ export function OperatorEntityHeader({
 }) {
   return (
     <OperatorPanel className="p-4">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           {eyebrow ? (
             <div className="text-xs font-medium text-gray-500">{eyebrow}</div>
@@ -174,7 +174,7 @@ export function OperatorEntityHeader({
             <div className="mt-3 flex flex-wrap gap-2">{meta}</div>
           ) : null}
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="max-w-full">{action}</div> : null}
       </div>
     </OperatorPanel>
   );
@@ -199,7 +199,7 @@ export function OperatorTabs<T extends string>({
             disabled={tab.disabled}
             onClick={() => onChange(tab.key)}
             className={operatorClassNames(
-              "border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+              "whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors",
               active === tab.key
                 ? "border-blue-500 text-blue-700"
                 : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-800",

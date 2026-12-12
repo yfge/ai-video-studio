@@ -1,7 +1,5 @@
 import {
   GenerationAuditWarnings,
-  OperatorPanel,
-  OperatorSectionHeader,
   OperatorState,
   StatusPill,
   operatorButtonClass,
@@ -56,16 +54,6 @@ export function EnvironmentDetailActions({
   );
 }
 
-export function EnvironmentProductionNotice() {
-  return (
-    <OperatorState
-      tone="blue"
-      title="环境已接入 IP 中心"
-      detail="环境可作为 IP 资产池的一部分，并在剧集 Timeline 中绑定到具体场景。"
-    />
-  );
-}
-
 export function EnvironmentAuditPanels({
   metadata,
 }: {
@@ -108,37 +96,28 @@ export function EnvironmentReadinessPanel({
 }) {
   const linkedCount = env.linked_virtual_ip_count || 0;
   return (
-    <OperatorPanel>
-      <OperatorSectionHeader
-        title="关联与生成状态"
-        subtitle="IP 关联、图片池和生成任务"
-      />
-      <div className="space-y-4 p-4">
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="text-gray-500">IP 关联</span>
-          <StatusPill tone={linkedCount > 0 ? "green" : "amber"}>
-            {linkedCount > 0 ? `${linkedCount} 个 IP` : "未关联"}
-          </StatusPill>
-        </div>
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="text-gray-500">环境图片</span>
-          <StatusPill tone={imageCount > 0 ? "green" : "gray"}>
-            {imageCount > 0 ? "ready" : "empty"}
-          </StatusPill>
-        </div>
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="text-gray-500">生成入口</span>
-          <StatusPill tone="blue">available</StatusPill>
-        </div>
-        <button
-          type="button"
-          onClick={onBack}
-          className={operatorButtonClass("secondary", "w-full")}
-        >
-          返回环境列表
-        </button>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="text-gray-500">关联角色</span>
+        <StatusPill tone={linkedCount > 0 ? "green" : "amber"}>
+          {linkedCount > 0 ? `${linkedCount} 个角色` : "未关联"}
+        </StatusPill>
       </div>
-    </OperatorPanel>
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="text-gray-500">环境图片</span>
+        <StatusPill tone={imageCount > 0 ? "green" : "gray"}>
+          {imageCount > 0 ? imageCount + " 张" : "暂无"}
+        </StatusPill>
+      </div>
+
+      <button
+        type="button"
+        onClick={onBack}
+        className={operatorButtonClass("secondary", "w-full")}
+      >
+        返回环境列表
+      </button>
+    </div>
   );
 }
 

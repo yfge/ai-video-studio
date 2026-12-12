@@ -5,8 +5,8 @@ import type {
   ScriptScene,
   ScriptDialogue,
   ScriptDirection,
-} from "@/hooks/useScriptDetail";
-import { toSceneNumber } from "@/hooks/useScriptDetail";
+} from "@/hooks/scriptDetailUtils";
+import { toSceneNumber } from "@/hooks/scriptDetailUtils";
 import { formatText } from "@/components/features/StoryboardFrameCard";
 import { OperatorPanel, OperatorSectionHeader } from "@/components/shared";
 

@@ -125,7 +125,9 @@ export function ImagePreviewCard({
         {allActions.length > 0 && (
           <div
             className={`absolute inset-x-0 bottom-0 flex flex-wrap gap-2 p-2 ${
-              showActionsOnHover ? "opacity-0 group-hover:opacity-100" : ""
+              showActionsOnHover
+                ? "pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                : ""
             } transition-opacity`}
           >
             {allActions.map((action, idx) => (

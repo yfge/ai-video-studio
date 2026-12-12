@@ -124,7 +124,7 @@ export function ProductionCanvasSurface({
     <div
       ref={canvasRef}
       aria-label="短剧生产链路无限画布"
-      className="relative h-[clamp(560px,calc(100vh-330px),760px)] overflow-hidden touch-none bg-[#f8fafc]"
+      className="relative h-[clamp(400px,calc(100dvh-285px),1080px)] overflow-hidden touch-none bg-[#f8fafc]"
       data-production-canvas="infinite-canvas"
       data-rendered-node-count={visibleNodes.length}
       role="region"
@@ -155,7 +155,7 @@ export function ProductionCanvasSurface({
           transformOrigin: "0 0",
         }}
       >
-        <div className="absolute inset-0 bg-[linear-gradient(#e5e7eb_1px,transparent_1px),linear-gradient(90deg,#e5e7eb_1px,transparent_1px)] bg-[size:32px_32px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(#cdd1e0_1px,transparent_1px)] bg-[size:20px_20px]" />
         <ProductionCanvasSectionFrames
           sections={canvasState.sections || []}
           worldBounds={worldBounds}

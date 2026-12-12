@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { scriptAPI } from "@/utils/api/endpoints";
 import type {
-  NormalizedScene,
   Script,
+  NormalizedScene,
   TimelineResolvedVideoListResponse,
   TimelineResponse,
 } from "@/utils/api/types";
@@ -17,7 +17,6 @@ interface WorkspaceTimelineTabContentProps {
   episodeId: number | string;
   scripts: Script[];
   selectedScriptId: number | null;
-  selectedScript: Script | null;
   selectedTimelineSpec: TimelineResponse | null;
   onTimelineUpdated?: (timeline: TimelineResponse) => void;
   resolvedVideos?: TimelineResolvedVideoListResponse | null;
@@ -43,7 +42,6 @@ export function WorkspaceTimelineTabContent({
   episodeId,
   scripts,
   selectedScriptId,
-  selectedScript,
   selectedTimelineSpec,
   onTimelineUpdated,
   resolvedVideos,
@@ -147,31 +145,19 @@ export function WorkspaceTimelineTabContent({
     router.push("/tasks");
   }, [router]);
 
-  const handleNavigateToScript = useCallback(() => {
-    if (selectedScript) {
-      router.push(
-        `/scripts/${selectedScript.business_id || selectedScript.id}`,
-      );
-    }
-  }, [router, selectedScript]);
-
-  const handleNavigateToStoryboard = useCallback(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", "storyboard");
-    if (selectedScriptId) {
-      params.set("scriptId", String(selectedScriptId));
-    }
-    router.push(`${pathname}?${params.toString()}`);
-  }, [pathname, router, searchParams, selectedScriptId]);
-
-  const handleNavigateToCharacters = useCallback(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", "characters");
-    if (selectedScriptId) {
-      params.set("scriptId", String(selectedScriptId));
-    }
-    router.push(`${pathname}?${params.toString()}`);
-  }, [pathname, router, searchParams, selectedScriptId]);
+  const openTab = useCallback(
+    (tab: "script" | "storyboard" | "characters") => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("tab", tab);
+      params.delete("autoTimelinePipeline");
+      if (selectedScriptId) params.set("scriptId", String(selectedScriptId));
+      router.replace(pathname + "?" + params.toString(), { scroll: false });
+    },
+    [pathname, router, searchParams, selectedScriptId],
+  );
+  const handleNavigateToScript = () => openTab("script");
+  const handleNavigateToStoryboard = () => openTab("storyboard");
+  const handleNavigateToCharacters = () => openTab("characters");
 
   const handleSelectedClipIdChange = useCallback(
     (clipId: string | null) => {

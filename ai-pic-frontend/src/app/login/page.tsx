@@ -59,8 +59,8 @@ export default function Login() {
 
   return (
     <OperatorAuthFrame
-      title="登录到制作台"
-      subtitle="使用账号进入 IP 中心生产工作流"
+      title="登录"
+      subtitle="登录后继续制作视频或管理角色"
       switchLabel="没有账户？"
       switchHref="/register"
       switchText="注册新账户"

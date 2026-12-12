@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { StatusPill, operatorButtonClass } from "@/components/shared";
 import type { Story, StoryCharacter } from "@/utils/api/types";
-import { episodeWorkspaceHref } from "@/utils/routes";
 import {
   isSingleVideoProject,
-  singleVideoProjectEpisodeId,
-  singleVideoProjectTaskId,
+  projectHref,
+  singleVideoDuration,
 } from "@/utils/singleVideoProject";
-import { storyDisplayText } from "./StoryProductionModel";
+import {
+  storyDisplayText,
+  storyStatus,
+  storyGenre,
+} from "./StoryProductionModel";
 import { storyCharacterDisplayName } from "./StoryProductionDetailParts";
 
 export function StoryProjectCard({
@@ -20,18 +23,8 @@ export function StoryProjectCard({
   const storyKey = story.business_id || String(story.id);
   const linkedCharacters = story.story_characters || story.characters || [];
   const singleVideo = isSingleVideoProject(story);
-  const novelWorkflow = story.workflow_mode === "novel_adaptation_v1";
-  const episodeId = singleVideoProjectEpisodeId(story);
-  const taskId = singleVideoProjectTaskId(story);
-  const singleVideoHref = episodeId
-    ? episodeWorkspaceHref(episodeId, {
-        tab: "script",
-        extraParams: taskId ? { taskId } : undefined,
-      })
-    : `/stories/${storyKey}`;
-
   return (
-    <article className="rounded-lg border border-gray-200 bg-white p-4">
+    <article className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-blue-300">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold text-gray-950">
@@ -39,10 +32,10 @@ export function StoryProjectCard({
           </h3>
           <p className="mt-1 text-xs text-gray-500">
             {singleVideo
-              ? `单条视频 · ${story.duration_minutes || 3} 分钟 · ${
+              ? `${singleVideoDuration(story)} · ${
                   story.default_aspect_ratio || "9:16"
                 }`
-              : `${story.genre || "未分类"}${
+              : `${storyGenre(story.genre)}${
                   story.theme ? ` · ${story.theme}` : ""
                 }`}
           </p>
@@ -56,11 +49,11 @@ export function StoryProjectCard({
               : "gray"
           }
         >
-          {singleVideo ? "单条视频" : story.status || "draft"}
+          {singleVideo ? "单条视频" : storyStatus(story.status)}
         </StatusPill>
       </div>
 
-      <p className="mt-4 line-clamp-3 text-sm leading-6 text-gray-600">
+      <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-gray-600">
         {storyDisplayText(story.synopsis, story.premise)}
       </p>
       <StoryCharacterChips
@@ -68,38 +61,17 @@ export function StoryProjectCard({
         emptyLabel={singleVideo ? "无需预先配置 IP" : undefined}
       />
 
-      <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
         <span className="text-xs text-gray-500">
           更新 {new Date(story.updated_at).toLocaleDateString("zh-CN")}
         </span>
-        <div className="flex gap-2">
-          {singleVideo ? (
-            <Link
-              href={singleVideoHref}
-              className={operatorButtonClass("primary", "whitespace-nowrap")}
-            >
-              打开视频
-            </Link>
-          ) : (
-            <>
-              <Link
-                href={
-                  novelWorkflow
-                    ? `/stories/${storyKey}#novel-workflow`
-                    : `/stories/${storyKey}?generate=episodes#episode-generation`
-                }
-                className={operatorButtonClass("primary", "whitespace-nowrap")}
-              >
-                {novelWorkflow ? "小说与改编" : "生成剧集"}
-              </Link>
-              <Link
-                href={`/stories/${storyKey}`}
-                className={operatorButtonClass("ghost", "whitespace-nowrap")}
-              >
-                详情
-              </Link>
-            </>
-          )}
+        <div className="flex flex-wrap gap-1">
+          <Link
+            href={projectHref(story)}
+            className={operatorButtonClass("primary")}
+          >
+            {singleVideo ? "打开视频" : "打开项目"}
+          </Link>
           <button
             type="button"
             onClick={() => onDelete(storyKey)}

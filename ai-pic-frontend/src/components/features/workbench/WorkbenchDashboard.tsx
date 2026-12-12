@@ -1,284 +1,155 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import {
   OperatorShell,
-  OperatorPanel,
-  OperatorInspector,
-  OperatorMainCanvas,
-  OperatorSectionHeader,
   OperatorState,
-  OperatorWorkspace,
-  ProgressBar,
-  StatusPill,
   operatorButtonClass,
-  operatorTableClass,
-  operatorTableHeadClass,
-  operatorTableRowClass,
-  taskStatusTone,
 } from "@/components/shared";
 import { useWorkbenchSummary } from "@/hooks/useWorkbenchSummary";
-import type { WorkbenchTask } from "@/utils/api/types";
-import { episodeWorkspaceHref } from "@/utils/routes";
-import { AuditItem, MetricCard, ReadyCell } from "./WorkbenchDashboardParts";
+import { virtualIPAPI } from "@/utils/api/endpoints";
+import type { VirtualIP } from "@/utils/api/types";
+import { CharacterPortrait } from "../virtual-ip/CharacterPortrait";
+import {
+  RecentProjects,
+  StudioTasks,
+  ViewAll,
+} from "./WorkbenchDashboardParts";
 
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function CharacterShelf() {
+  const [roles, setRoles] = useState<VirtualIP[]>();
+  const [error, setError] = useState(false);
+  const load = useCallback(async () => {
+    setError(false);
+    try {
+      const res = await virtualIPAPI.getVirtualIPs({ limit: 5 });
+      if (!res.success || !res.data) throw new Error();
+      setRoles(res.data);
+    } catch {
+      setError(true);
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  if (error)
+    return (
+      <OperatorState
+        title="角色加载失败"
+        tone="red"
+        action={
+          <button className={operatorButtonClass()} onClick={() => void load()}>
+            重新加载角色
+          </button>
+        }
+      />
+    );
+  if (!roles)
+    return (
+      <div
+        aria-label="正在加载角色"
+        role="status"
+        className="h-48 animate-pulse rounded-xl bg-slate-200"
+      />
+    );
+  if (!roles.length)
+    return (
+      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-blue-200 bg-white p-6">
+        <div className="grid size-14 place-items-center rounded-full bg-blue-50 text-blue-600">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-7"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="10" cy="8" r="4" />
+            <path d="M3 21a7 7 0 0 1 14 0m3-13v6m-3-3h6" />
+          </svg>
+        </div>
+        <div>
+          <h3 className="font-semibold">还没有虚拟角色</h3>
+          <p className="mt-1 text-sm text-slate-500">
+            创建角色后，可在不同视频中沿用形象与声音。也可以先做一条独立视频。
+          </p>
+        </div>
+      </div>
+    );
+  return (
+    <div className="grid auto-cols-[43%] grid-flow-col gap-3 overflow-x-auto pb-1 sm:auto-cols-[28%] md:grid-flow-row md:grid-cols-5 md:overflow-visible">
+      {roles.slice(0, 5).map((ip) => (
+        <CharacterPortrait key={ip.business_id} ip={ip} />
+      ))}
+    </div>
+  );
+}
 
-const taskStatusLabel = (status: string) => {
-  if (status === "processing") return "生成中";
-  if (status === "pending") return "排队中";
-  if (status === "completed") return "已完成";
-  if (status === "failed") return "失败";
-  if (status === "cancelled") return "已取消";
-  return status;
-};
-
-const taskTone = (task: WorkbenchTask) =>
-  task.status === "failed"
-    ? "red"
-    : task.status === "completed"
-    ? "green"
-    : task.status === "processing"
-    ? "amber"
-    : "blue";
+function WorkbenchActivity() {
+  const { summary, loading, error, refresh } = useWorkbenchSummary();
+  if (loading) return <OperatorState title="正在加载项目和任务…" />;
+  if (error || !summary)
+    return (
+      <OperatorState
+        title={error || "工作台加载失败"}
+        tone="red"
+        action={
+          <button
+            onClick={() => void refresh()}
+            className={operatorButtonClass()}
+          >
+            重试
+          </button>
+        }
+      />
+    );
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(340px,1fr)]">
+      <RecentProjects episodes={summary.recent_episodes} />
+      <StudioTasks tasks={summary.task_queue} />
+    </div>
+  );
+}
 
 export function WorkbenchDashboard() {
-  const { summary, loading, error, refresh } = useWorkbenchSummary();
-
   return (
-    <OperatorShell
-      title="IP 生产工作台"
-      subtitle="以 IP 为中心继续故事、剧集和任务"
-      breadcrumb={["IP 中心", "生产工作台"]}
-    >
-      {loading ? (
-        <OperatorState title="加载工作台数据..." />
-      ) : error ? (
-        <OperatorState
-          title={error}
-          tone="red"
-          action={
-            <button
-              type="button"
-              onClick={() => void refresh()}
-              className={operatorButtonClass("danger")}
-            >
-              重试
-            </button>
-          }
-        />
-      ) : summary ? (
-        <OperatorWorkspace
-          variant="main-inspector"
-          main={
-            <OperatorMainCanvas className="space-y-5">
-              <OperatorPanel className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-semibold text-gray-950">
-                      IP / 环境生产状态
-                    </h2>
-                    <p className="mt-1 text-xs text-gray-500">
-                      当前生产围绕 IP、故事、剧集和环境资产推进；新内容优先从 IP
-                      项目进入。
-                    </p>
-                  </div>
-                  <Link
-                    href="/virtual-ip"
-                    className={operatorButtonClass("primary")}
-                  >
-                    进入 IP 项目
-                  </Link>
-                </div>
-              </OperatorPanel>
-
-              <div className="grid gap-3 md:grid-cols-4">
-                <MetricCard
-                  label="今日待处理"
-                  value={summary.metrics.pending_tasks}
-                />
-                <MetricCard
-                  label="生成中"
-                  value={summary.metrics.running_tasks}
-                />
-                <MetricCard
-                  label="失败任务"
-                  value={summary.metrics.failed_tasks}
-                  tone="red"
-                />
-                <MetricCard
-                  label="可继续生产"
-                  value={summary.metrics.continuable_episodes}
-                  tone="green"
-                />
-              </div>
-
-              <OperatorPanel>
-                <OperatorSectionHeader
-                  title="继续制作"
-                  subtitle="从现有内容继续推进到剧集时间轴"
-                  action={
-                    <Link
-                      href="/stories"
-                      className={operatorButtonClass("secondary")}
-                    >
-                      查看全部
-                    </Link>
-                  }
-                />
-                <div className="overflow-x-auto">
-                  <table className={`${operatorTableClass} min-w-[1080px]`}>
-                    <thead className={operatorTableHeadClass}>
-                      <tr>
-                        <th className="w-[280px] px-5 py-3 text-left font-medium">
-                          IP / 故事 / 剧集
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium">
-                          当前阶段
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium">
-                          剧本
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium">
-                          时间轴
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium">
-                          分镜
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium">
-                          最后更新
-                        </th>
-                        <th className="px-5 py-3 text-right font-medium">
-                          操作
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {summary.recent_episodes.map((episode) => (
-                        <tr
-                          key={episode.episode_id}
-                          className={operatorTableRowClass}
-                        >
-                          <td className="w-[280px] px-5 py-4">
-                            <div className="line-clamp-2 font-medium text-gray-950">
-                              {episode.story_title}
-                            </div>
-                            <div className="mt-1 text-xs text-gray-500">
-                              第{episode.episode_number}集 ·{" "}
-                              {episode.episode_title}
-                            </div>
-                          </td>
-                          <td className="px-4 py-4">
-                            <StatusPill
-                              tone={episode.timeline_ready ? "green" : "blue"}
-                            >
-                              {episode.current_stage_label}
-                            </StatusPill>
-                          </td>
-                          <ReadyCell ready={episode.script_ready} />
-                          <ReadyCell ready={episode.timeline_ready} />
-                          <ReadyCell ready={episode.storyboard_ready} />
-                          <td className="px-4 py-4 text-xs text-gray-500">
-                            {formatDateTime(episode.updated_at)}
-                          </td>
-                          <td className="px-5 py-4 text-right">
-                            <Link
-                              href={episodeWorkspaceHref(
-                                episode.episode_business_id,
-                                {
-                                  tab: "timeline",
-                                  scriptId: episode.latest_script_id,
-                                },
-                              )}
-                              className={operatorButtonClass(
-                                "primary",
-                                "whitespace-nowrap",
-                              )}
-                            >
-                              进入时间轴
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </OperatorPanel>
-            </OperatorMainCanvas>
-          }
-          inspector={
-            <OperatorInspector title="任务与审计">
-              <div className="space-y-5">
-                <div>
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <h2 className="text-sm font-semibold text-gray-950">
-                      任务队列
-                    </h2>
-                    <Link
-                      href="/tasks"
-                      className={operatorButtonClass("ghost")}
-                    >
-                      查看全部
-                    </Link>
-                  </div>
-                  <div className="space-y-4">
-                    {summary.task_queue.map((task) => (
-                      <div key={task.id} className="space-y-2">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="truncate text-sm font-medium text-gray-950">
-                              {task.title}
-                            </div>
-                            <div className="mt-0.5 text-xs text-gray-500">
-                              {task.task_type}
-                            </div>
-                          </div>
-                          <StatusPill tone={taskStatusTone(task.status)}>
-                            {taskStatusLabel(task.status)}
-                          </StatusPill>
-                        </div>
-                        <ProgressBar
-                          value={task.progress}
-                          tone={taskTone(task)}
-                        />
-                        <div className="flex items-center justify-between text-xs text-gray-500">
-                          <span>{task.progress}%</span>
-                          {task.status === "failed" ? (
-                            <Link
-                              href="/tasks"
-                              className="font-medium text-red-600"
-                            >
-                              重试
-                            </Link>
-                          ) : (
-                            <span>{formatDateTime(task.updated_at)}</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="border-t border-gray-200 pt-4">
-                  <h2 className="text-sm font-semibold">运行审计</h2>
-                  <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-gray-600">
-                    <AuditItem label="脚本校验" value="通过" />
-                    <AuditItem label="分镜校验" value="通过" />
-                    <AuditItem label="时长校验" value="待复核" tone="amber" />
-                    <AuditItem label="敏感内容" value="通过" />
-                  </div>
-                </div>
-              </div>
-            </OperatorInspector>
-          }
-        />
-      ) : null}
+    <OperatorShell title="工作台">
+      <div className="mx-auto max-w-[1440px] space-y-6 py-2 lg:px-1">
+        <section aria-label="虚拟角色">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-4">
+              <h2 className="text-2xl font-bold tracking-tight">虚拟角色</h2>
+              <ViewAll href="/virtual-ip" label="虚拟角色" />
+            </div>
+            <div className="flex gap-3">
+              <Link
+                href="/virtual-ip?create=role"
+                className={operatorButtonClass(
+                  "secondary",
+                  "h-10! px-5! text-sm!",
+                )}
+              >
+                新建角色
+              </Link>
+              <Link
+                href="/stories?create=video"
+                className={operatorButtonClass(
+                  "primary",
+                  "h-10! px-5! text-sm!",
+                )}
+              >
+                <span aria-hidden="true" className="text-xl">
+                  +
+                </span>
+                新建视频
+              </Link>
+            </div>
+          </div>
+          <CharacterShelf />
+        </section>
+        <WorkbenchActivity />
+      </div>
     </OperatorShell>
   );
 }

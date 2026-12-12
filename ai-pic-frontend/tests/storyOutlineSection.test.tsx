@@ -22,7 +22,7 @@ describe("StoryOutlineSection", () => {
       container: dom.window.document.body,
     });
 
-    assert.ok(utils.getByText("1. 故事大纲（Story Seed）"));
+    assert.ok(utils.getByText("故事大纲"));
     assert.ok(utils.getByText("都市职场短剧用户"));
     assert.ok(utils.getByText("查清数据篡改真相"));
     assert.ok(utils.getByText("数据证据争夺"));
@@ -33,7 +33,7 @@ describe("StoryOutlineSection", () => {
       container: dom.window.document.body,
     });
 
-    assert.ok(utils.getByText("1. 故事大纲（Story Seed）"));
+    assert.ok(utils.getByText("故事大纲"));
     assert.ok(utils.getByText("旧故事"));
   });
 });

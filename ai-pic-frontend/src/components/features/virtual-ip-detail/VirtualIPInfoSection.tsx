@@ -28,7 +28,7 @@ export function VirtualIPInfoSection({
 }: VirtualIPInfoSectionProps) {
   return (
     <div className="border-b border-gray-100 p-5">
-      <div className="flex items-start gap-5">
+      <div className="flex flex-col items-start gap-5 sm:flex-row">
         <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50">
           {virtualIP.default_avatar_url ? (
             <Image
@@ -56,7 +56,7 @@ export function VirtualIPInfoSection({
           )}
         </div>
 
-        <div className="flex-1">
+        <div className="w-full min-w-0 flex-1">
           {editing ? (
             <form id={formId} onSubmit={onSubmit} className="space-y-4">
               <div>
@@ -121,7 +121,7 @@ export function VirtualIPInfoSection({
                         input.value = "";
                       }
                     }}
-                    className="h-8 flex-1 rounded-md border border-gray-200 px-3 text-xs focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    className="h-8 min-w-0 flex-1 rounded-md border border-gray-200 px-3 text-xs focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
                   />
                   <button
                     type="button"

@@ -1,15 +1,10 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import {
-  StatusPill,
-  operatorButtonClass,
-  operatorTableRowClass,
-} from "@/components/shared";
+import { StatusPill, operatorButtonClass } from "@/components/shared";
 import type { Episode, Script } from "@/utils/api/types";
 import { episodeWorkspaceHref } from "@/utils/routes";
-import { ReadyCell } from "./StoryProductionDetailParts";
 
 export function StoryEpisodeProductionRow({
   episode,
@@ -29,77 +24,87 @@ export function StoryEpisodeProductionRow({
     : [];
   const disclosure = episode.disclosure_policy || {};
   return (
-    <Fragment>
-      <tr className={operatorTableRowClass}>
-        <td className="px-5 py-4 font-medium">第{episode.episode_number}集</td>
-        <td className="px-4 py-4">
-          <div>{episode.title}</div>
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            className="mt-1 text-xs font-medium text-blue-700 underline"
-          >
-            {expanded ? "收起叙事证据" : "查看叙事证据"}
-          </button>
-        </td>
-        <ReadyCell ready={Boolean(script)} />
-        <ReadyCell ready={timelineReady} />
-        <ReadyCell ready={storyboardReady} />
-        <td className="px-5 py-4 text-right">
-          <div className="flex items-center justify-end gap-2">
-            {episode.memory_snapshot_stale ? (
-              <StatusPill tone="red">snapshot stale</StatusPill>
-            ) : null}
-            <Link
-              href={episodeWorkspaceHref(episode.business_id || episode.id, {
-                tab: "timeline",
-                scriptId: script?.id,
-              })}
-              className={operatorButtonClass("primary", "whitespace-nowrap")}
+    <article className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">
+            <span className="mr-3 text-blue-700">
+              第 {episode.episode_number} 集
+            </span>
+            {episode.title}
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {Object.entries({
+              剧本: Boolean(script),
+              时间轴: timelineReady,
+              分镜: storyboardReady,
+            }).map(([name, ready]) => (
+              <StatusPill key={name} tone={ready ? "green" : "gray"}>
+                {name}
+                {ready ? "已就绪" : "待制作"}
+              </StatusPill>
+            ))}
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((value) => !value)}
+              className="text-xs font-medium text-blue-700 hover:underline"
             >
-              进入时间轴
-            </Link>
+              {expanded ? "收起依据" : "叙事依据"}
+            </button>
           </div>
-        </td>
-      </tr>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {episode.memory_snapshot_stale ? (
+            <StatusPill tone="red">记忆已过期</StatusPill>
+          ) : null}
+          <Link
+            href={episodeWorkspaceHref(episode.business_id || episode.id, {
+              tab: script ? "timeline" : "script",
+              scriptId: script?.id,
+            })}
+            className={operatorButtonClass("primary", "whitespace-nowrap")}
+          >
+            {script ? "进入时间轴" : "编写剧本"}
+          </Link>
+        </div>
+      </div>
       {expanded ? (
-        <tr className="bg-gray-50">
-          <td colSpan={6} className="px-5 py-4">
-            <div className="grid gap-4 text-xs md:grid-cols-4">
-              <Evidence title="起点记忆 snapshot">
-                {snapshots.length
-                  ? snapshots
-                      .map((item) =>
-                        String(item.snapshot_hash || "").slice(0, 10),
-                      )
-                      .join(" · ")
-                  : "尚未冻结"}
-              </Evidence>
-              <Evidence title="来源章节锚点">
-                {(episode.source_chapter_refs || [])
-                  .map((item) => String(item.business_id || "").slice(0, 8))
-                  .join(" · ") || "无"}
-              </Evidence>
-              <Evidence title="允许 / 隐藏 / 推进">
-                {count(disclosure.allowed_reveal)} /{" "}
-                {count(disclosure.must_hide)} / {count(disclosure.must_advance)}
-              </Evidence>
-              <Evidence title="本集结束角色状态">
-                {episode.character_arcs
-                  ? JSON.stringify(episode.character_arcs)
-                  : "待剧本推进"}
-              </Evidence>
-            </div>
-            {episode.memory_snapshot_stale ? (
-              <p className="mt-3 text-xs text-red-700">
-                上游来源或公共记忆基线已变化；现有生产内容不会自动替换，进入
-                Timeline 前请复核。
-              </p>
-            ) : null}
-          </td>
-        </tr>
+        <div className="mt-3 rounded-lg bg-gray-50 p-4 [overflow-wrap:anywhere]">
+          <div className="grid gap-4 text-xs md:grid-cols-4">
+            <Evidence title="起点记忆">
+              {snapshots.length
+                ? snapshots
+                    .map((item) =>
+                      String(item.snapshot_hash || "").slice(0, 10),
+                    )
+                    .join(" · ")
+                : "尚未冻结"}
+            </Evidence>
+            <Evidence title="来源章节锚点">
+              {(episode.source_chapter_refs || [])
+                .map((item) => String(item.business_id || "").slice(0, 8))
+                .join(" · ") || "无"}
+            </Evidence>
+            <Evidence title="允许 / 隐藏 / 推进">
+              {count(disclosure.allowed_reveal)} / {count(disclosure.must_hide)}{" "}
+              / {count(disclosure.must_advance)}
+            </Evidence>
+            <Evidence title="本集结束角色状态">
+              {episode.character_arcs
+                ? JSON.stringify(episode.character_arcs)
+                : "待剧本推进"}
+            </Evidence>
+          </div>
+          {episode.memory_snapshot_stale ? (
+            <p className="mt-3 text-xs text-red-700">
+              上游来源或公共记忆基线已变化；现有生产内容不会自动替换，进入
+              时间轴前请复核。
+            </p>
+          ) : null}
+        </div>
       ) : null}
-    </Fragment>
+    </article>
   );
 }
 

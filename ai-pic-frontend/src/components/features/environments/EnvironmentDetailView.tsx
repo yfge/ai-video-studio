@@ -20,7 +20,6 @@ import { EnvironmentVariantModal } from "./EnvironmentVariantModal";
 import {
   EnvironmentAuditPanels,
   EnvironmentDetailActions,
-  EnvironmentProductionNotice,
   EnvironmentNotFound,
   EnvironmentReadinessPanel,
 } from "./EnvironmentDetailViewParts";
@@ -66,8 +65,6 @@ export function EnvironmentDetailView() {
       breadcrumb={["IP 中心", "环境资产", state.env.name]}
     >
       <div className="space-y-5">
-        <EnvironmentProductionNotice />
-        <EnvironmentAuditPanels metadata={state.env.metadata} />
         <OperatorWorkspace
           variant="main-inspector"
           main={
@@ -75,7 +72,7 @@ export function EnvironmentDetailView() {
               <OperatorPanel>
                 <OperatorSectionHeader
                   title="基础资料"
-                  subtitle="分类、标签、描述和创建审计"
+                  subtitle="分类、标签与场景描述"
                   action={
                     <EnvironmentDetailActions
                       editing={state.editingMeta}
@@ -98,7 +95,7 @@ export function EnvironmentDetailView() {
 
               <OperatorPanel>
                 <OperatorSectionHeader
-                  title="环境图片池"
+                  title="场景图片"
                   subtitle="参考图、变体生成和删除操作"
                 />
                 <div className="p-4">
@@ -112,13 +109,11 @@ export function EnvironmentDetailView() {
                   />
                 </div>
               </OperatorPanel>
+              <EnvironmentAuditPanels metadata={state.env.metadata} />
             </OperatorMainCanvas>
           }
           inspector={
-            <OperatorInspector
-              title="环境 Inspector"
-              subtitle="IP 关联、生成和任务提交"
-            >
+            <OperatorInspector title="场景素材">
               <EnvironmentReadinessPanel
                 env={state.env}
                 imageCount={state.images.length}
@@ -126,7 +121,7 @@ export function EnvironmentDetailView() {
               />
               <div className="mt-5 border-t border-gray-200 pt-5">
                 <h3 className="text-sm font-semibold text-gray-950">
-                  环境生成
+                  添加图片
                 </h3>
                 <div className="mt-3">
                   <EnvironmentSidePanel

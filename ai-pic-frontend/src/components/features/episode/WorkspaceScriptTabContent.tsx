@@ -1,8 +1,13 @@
 "use client";
 
+import type { ScriptTabId } from "@/hooks/scriptTabs";
 import { useState } from "react";
 import type { Script, ScriptGenerationRequest } from "@/utils/api/types";
-import { ScriptOverviewTab, ScriptScenesTab } from "@/components/features";
+import {
+  ScriptOverviewTab,
+  ScriptScenesTab,
+  ScriptTrafficTab,
+} from "@/components/features";
 import { OperatorPanel, OperatorSectionHeader } from "@/components/shared";
 import { GenerationTaskStatusLine } from "@/components/shared/notifications";
 import { ScriptGenerationForm } from "./ScriptGenerationForm";
@@ -53,9 +58,7 @@ export function WorkspaceScriptTabContent({
   regenerating,
   scriptTask,
 }: WorkspaceScriptTabContentProps) {
-  const [activeSubTab, setActiveSubTab] = useState<"overview" | "scenes">(
-    "scenes",
-  );
+  const [activeSubTab, setActiveSubTab] = useState<ScriptTabId>("scenes");
   const [showRegenerateModal, setShowRegenerateModal] = useState(false);
   const [regenerateModel, setRegenerateModel] = useState<string>("");
   const structure = useWorkspaceScriptStructure(script);
@@ -77,12 +80,14 @@ export function WorkspaceScriptTabContent({
     setStructuredScenes,
   } = structure;
 
+  const pending =
+    scriptTask?.phase === "pending" || scriptTask?.phase === "processing";
   if (!script) {
     return (
       <OperatorPanel>
         <OperatorSectionHeader
           title="生成剧本"
-          subtitle="请配置参数并生成剧本以继续工作流"
+          subtitle="确认创作要求后再提交，生成可能产生模型费用。"
         />
         <div className="p-4">
           <GenerationTaskStatusLine label="剧本" task={scriptTask} />
@@ -95,9 +100,8 @@ export function WorkspaceScriptTabContent({
             setUseAsync={setUseAsync}
             promptPreview={promptPreview}
             setPromptPreview={setPromptPreview}
-            generating={generating}
+            generating={generating || pending}
             onGenerate={onGenerate}
-            onCancel={() => {}}
           />
         </div>
       </OperatorPanel>
@@ -108,17 +112,18 @@ export function WorkspaceScriptTabContent({
     <div className="space-y-4">
       <GenerationTaskStatusLine label="剧本" task={scriptTask} />
       <ScriptTabToolbar
+        script={script}
         activeSubTab={activeSubTab}
         setActiveSubTab={setActiveSubTab}
         onOpenRegenerate={() => setShowRegenerateModal(true)}
-        regenerating={regenerating}
+        regenerating={regenerating || pending}
         canRegenerate={Boolean(onRegenerateScript)}
       />
       <ScriptRegenerateModal
         open={showRegenerateModal}
         model={regenerateModel}
         setModel={setRegenerateModel}
-        regenerating={regenerating}
+        regenerating={regenerating || pending}
         onCancel={() => {
           setShowRegenerateModal(false);
           setRegenerateModel("");
@@ -130,6 +135,7 @@ export function WorkspaceScriptTabContent({
         }}
       />
 
+      {activeSubTab === "traffic" && <ScriptTrafficTab script={script} />}
       {activeSubTab === "overview" && (
         <ScriptOverviewTab
           script={script}

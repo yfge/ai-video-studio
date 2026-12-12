@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAlertModal } from "@/components/shared/modals/AlertModalProvider";
 import {
   OperatorPanel,
@@ -57,9 +57,15 @@ export function TasksPage({
     ? tasks.find((task) => task.id === targetTaskId)
     : null;
 
+  const opened = useRef<number | null>(null);
   useEffect(() => {
-    if (targetTaskId && targetTask && !expanded[targetTaskId]) {
-      toggleExpanded(targetTask);
+    if (!targetTaskId) {
+      opened.current = null;
+      return;
+    }
+    if (targetTask && opened.current !== targetTaskId) {
+      opened.current = targetTaskId;
+      if (!expanded[targetTaskId]) toggleExpanded(targetTask);
     }
   }, [expanded, targetTask, targetTaskId, toggleExpanded]);
 
@@ -128,39 +134,37 @@ export function TasksPage({
   };
 
   return (
-    <OperatorShell
-      title="任务"
-      subtitle="生成队列、失败重试和审计信息"
-      breadcrumb={["IP 中心", "任务"]}
-    >
+    <OperatorShell title="任务队列">
       <div className="space-y-4">
-        {targetTaskId ? (
-          <OperatorPanel className="flex flex-wrap items-center justify-between gap-3 p-3">
-            <div className="text-sm font-medium text-gray-800">
-              正在查看任务 #{targetTaskId}
-            </div>
-            <Link href="/tasks" className={operatorButtonClass("secondary")}>
-              查看全部任务
-            </Link>
-          </OperatorPanel>
-        ) : null}
         <OperatorPanel>
           <OperatorSectionHeader
-            title="任务队列"
-            subtitle={`共 ${total} 个任务，当前第 ${page} / ${
-              totalPages || 1
-            } 页`}
+            title={
+              targetTaskId
+                ? "正在查看任务 #" + targetTaskId
+                : "全部任务 · " + total
+            }
             action={
-              <TasksToolbar
-                poll={poll}
-                onPollChange={setPoll}
-                onRefresh={() => void refresh()}
-                taskTypeFilter={taskTypeFilter}
-                onTaskTypeFilterChange={(next) => {
-                  setTaskTypeFilter(next);
-                  setPage(1);
-                }}
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                {targetTaskId && (
+                  <Link
+                    href="/tasks"
+                    className={operatorButtonClass("secondary")}
+                  >
+                    查看全部任务
+                  </Link>
+                )}
+                <TasksToolbar
+                  focused={!!targetTaskId}
+                  poll={poll}
+                  onPollChange={setPoll}
+                  onRefresh={() => void refresh()}
+                  taskTypeFilter={taskTypeFilter}
+                  onTaskTypeFilterChange={(next) => {
+                    setTaskTypeFilter(next);
+                    setPage(1);
+                  }}
+                />
+              </div>
             }
           />
           {fetchError ? (
@@ -189,7 +193,7 @@ export function TasksPage({
             onDelete={handleDelete}
             focusedTaskId={targetTaskId}
           />
-          {!loading && !fetchError && tasks.length > 0 ? (
+          {!loading && !fetchError && !targetTaskId && totalPages > 1 ? (
             <TasksPagination
               total={total}
               size={size}

@@ -1,43 +1,46 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-background: #f5f6fb;
+  --color-foreground: #171825;
+  --color-blue-50: #f4f3ff;
+  --color-blue-100: #e9e6ff;
+  --color-blue-200: #d8d3ff;
+  --color-blue-300: #bab1ff;
+  --color-blue-400: #988bff;
+  --color-blue-500: #7062f3;
+  --color-blue-600: #5140df;
+  --color-blue-700: #4132bf;
+  --color-blue-800: #352a9f;
+  --color-blue-900: #302780;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+:where(a, button, select, input, textarea):focus-visible {
+  outline: 2px solid var(--color-blue-500);
+  outline-offset: 2px;
+}
+@layer base {
+  input,
+  textarea,
+  select {
+    color: var(--color-foreground);
+    background-color: white;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #787e91;
   }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-/* 确保表单输入元素在任何颜色模式下都可读 */
-input,
-textarea,
-select {
-  background-color: white;
-  color: #171717;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #6b7280;
-}
-
 [data-timeline-viewport="lanes"] {
   scrollbar-color: #cbd5e1 transparent;
   scrollbar-width: thin;
@@ -56,4 +59,17 @@ textarea::placeholder {
   border: 1px solid transparent;
   border-radius: 999px;
   background-clip: content-box;
+}
+
+[id^="ip-"] {
+  scroll-margin-top: 12rem;
+}
+:where(main) :is(article, section, aside, fieldset) {
+  min-width: 0;
+}
+:where(main) :is(input, select, textarea, video) {
+  max-width: 100%;
+}
+:where(main) :is(h1, h2, h3, p) {
+  overflow-wrap: anywhere;
 }

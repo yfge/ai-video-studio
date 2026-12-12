@@ -11,7 +11,7 @@ export const operatorButtonClass = (
   className?: string,
 ) =>
   join(
-    "inline-flex h-8 items-center justify-center rounded-md px-3 text-xs font-medium transition-colors",
+    "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors",
     "disabled:pointer-events-none disabled:opacity-50",
     variant === "primary" && "bg-blue-600 text-white hover:bg-blue-700",
     variant === "secondary" &&
@@ -53,7 +53,10 @@ export function OperatorPanel({
   return (
     <section
       {...props}
-      className={join("rounded-lg border border-gray-200 bg-white", className)}
+      className={join(
+        "min-w-0 rounded-xl border border-gray-200 bg-white",
+        className,
+      )}
     >
       {children}
     </section>
@@ -74,7 +77,7 @@ export function OperatorSectionHeader({
   return (
     <div
       className={join(
-        "flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3",
+        "flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3",
         className,
       )}
     >
@@ -83,10 +86,10 @@ export function OperatorSectionHeader({
           {title}
         </h2>
         {subtitle ? (
-          <p className="mt-0.5 truncate text-xs text-gray-500">{subtitle}</p>
+          <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>
         ) : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="max-w-full">{action}</div> : null}
     </div>
   );
 }

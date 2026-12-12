@@ -1,3 +1,4 @@
+import { STORY_STATUSES, STORY_GENRES } from "@/utils/storyOptions";
 import type { Episode, Script } from "@/utils/api/types";
 import type { TimelineResponse } from "@/utils/api/types";
 
@@ -58,4 +59,18 @@ function unwrapStoryJson(value: string | null | undefined) {
   } catch {
     return raw;
   }
+}
+
+export function storyStatus(value: string) {
+  return value
+    ? STORY_STATUSES.find((item) => item.value === value)?.label || value
+    : "草稿";
+}
+
+export function storyGenre(value: string) {
+  return (
+    STORY_GENRES.find((item) => item.value === value)?.label ||
+    value ||
+    "未分类"
+  );
 }

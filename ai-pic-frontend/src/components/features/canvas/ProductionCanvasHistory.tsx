@@ -7,6 +7,7 @@ import {
   OperatorSectionHeader,
   OperatorShell,
   OperatorState,
+  operatorInputClass,
   operatorButtonClass,
 } from "@/components/shared";
 import { taskAPI } from "@/utils/api/endpoints";
@@ -94,15 +95,32 @@ export function ProductionCanvasHistoryContent({
   loading: boolean;
   onRetry?: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const visible = items.filter((item) =>
+    item.title.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   return (
     <OperatorPanel className="overflow-hidden">
       <OperatorSectionHeader
         title="历史画布"
-        subtitle="按最近更新时间排列，打开后继续编辑已有画布"
+        subtitle={items.length + " 个画布，按更新时间排列"}
         action={
-          <Link href="/canvas?new=1" className={operatorButtonClass("primary")}>
-            新建空白画布
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="search"
+              aria-label="搜索画布"
+              className={operatorInputClass("w-52")}
+              placeholder="搜索画布名称"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <Link
+              href="/canvas?new=1"
+              className={operatorButtonClass("primary")}
+            >
+              新建空白画布
+            </Link>
+          </div>
         }
       />
       <div className="p-4">
@@ -125,9 +143,11 @@ export function ProductionCanvasHistoryContent({
               ) : null
             }
           />
-        ) : items.length ? (
+        ) : items.length && !visible.length ? (
+          <OperatorState title="没有匹配的画布" />
+        ) : visible.length ? (
           <ul className="divide-y divide-gray-100" aria-label="历史画布">
-            {items.map((item) => (
+            {visible.map((item) => (
               <li key={item.runId}>
                 <Link
                   href={`/canvas?run_id=${encodeURIComponent(item.runId)}`}
@@ -140,7 +160,6 @@ export function ProductionCanvasHistoryContent({
                     </div>
                     <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
                       <span>{item.nodeCount} 个节点</span>
-                      <span className="font-mono">{item.runId}</span>
                     </div>
                   </div>
                   <div className="text-xs text-gray-500">
@@ -188,12 +207,7 @@ export function ProductionCanvasHistory() {
   }, [reloadToken]);
 
   return (
-    <OperatorShell
-      title="创作画布"
-      subtitle="选择历史画布继续创作，或从空白画布开始"
-      breadcrumb={["IP 中心", "创作画布"]}
-      showGlobalSearch={false}
-    >
+    <OperatorShell title="创作画布">
       <ProductionCanvasHistoryContent
         error={error}
         items={items}

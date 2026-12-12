@@ -1,63 +1,16 @@
 import type { NormalizedScene } from "@/utils/api/types";
 import type { SceneNode } from "../SceneStructurePanel";
 
-export type ScriptScene = {
-  scene_number?: number | string;
-  location?: string;
-  time?: string;
-  description?: string;
-  characters?: string[] | string;
-  notes?: string;
-  [key: string]: unknown;
-};
-
-export type ScriptDialogue =
-  | {
-      scene_number?: number | string;
-      character?: string;
-      content?: string;
-      emotion?: string;
-      action?: string;
-    }
-  | string;
-
-export type ScriptDirection =
-  | {
-      scene_number?: number | string;
-      timing?: string;
-      content?: string;
-      type?: string;
-    }
-  | string;
-
-export const toSceneNumber = (
-  value: number | string | undefined,
-): number | undefined => {
-  if (typeof value === "number") return value;
-  if (typeof value === "string") {
-    const parsed = parseInt(value, 10);
-    return Number.isNaN(parsed) ? undefined : parsed;
-  }
-  return undefined;
-};
-
-export const normalizeScenes = (scenes: unknown): ScriptScene[] => {
-  if (!Array.isArray(scenes)) return [];
-  return scenes.map((scene, index) => {
-    if (scene && typeof scene === "object") return scene as ScriptScene;
-    return {
-      scene_number: index + 1,
-      description: typeof scene === "string" ? scene : undefined,
-    };
-  });
-};
-
-export const normalizeDialogues = (items: unknown): ScriptDialogue[] =>
-  Array.isArray(items) ? (items as ScriptDialogue[]) : [];
-
-export const normalizeDirections = (items: unknown): ScriptDirection[] =>
-  Array.isArray(items) ? (items as ScriptDirection[]) : [];
-
+import { toSceneNumber, type ScriptScene } from "@/hooks/scriptDetailUtils";
+export {
+  toSceneNumber,
+  normalizeScenes,
+  normalizeDialogues,
+  normalizeDirections,
+  type ScriptScene,
+  type ScriptDialogue,
+  type ScriptDirection,
+} from "@/hooks/scriptDetailUtils";
 export const sceneNodesFromNormalizedScenes = (
   scenes: NormalizedScene[],
 ): SceneNode[] =>

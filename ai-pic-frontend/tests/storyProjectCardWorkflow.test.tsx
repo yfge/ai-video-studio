@@ -18,21 +18,15 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 describe("StoryProjectCard workflow entry", () => {
   afterEach(() => cleanup());
 
-  it("routes novel workflows to the novel gate", () => {
-    const utils = renderCard("novel_adaptation_v1");
-    const link = utils.getByRole("link", { name: "小说与改编" });
-    assert.equal(link.getAttribute("href"), "/stories/story-1#novel-workflow");
-    assert.equal(utils.queryByRole("link", { name: "生成剧集" }), null);
-  });
-
-  it("preserves the explicit direct workflow entry", () => {
-    const utils = renderCard("direct");
-    const link = utils.getByRole("link", { name: "生成剧集" });
-    assert.equal(
-      link.getAttribute("href"),
-      "/stories/story-1?generate=episodes#episode-generation",
-    );
-  });
+  for (const mode of ["direct", "novel_adaptation_v1"] as const) {
+    it("uses one project entry for " + mode, () => {
+      const utils = renderCard(mode);
+      const links = utils.getAllByRole("link");
+      assert.equal(links.length, 1);
+      assert.equal(links[0].getAttribute("href"), "/stories/story-1");
+      assert.equal(links[0].textContent, "打开项目");
+    });
+  }
 });
 
 function renderCard(workflowMode: Story["workflow_mode"]) {

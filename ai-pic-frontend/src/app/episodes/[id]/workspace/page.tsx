@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceNavigation } from "@/components/features/episode/WorkspaceNavigation";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   EpisodeWorkspaceHeader,
@@ -42,14 +43,9 @@ function EpisodeWorkspacePageContent() {
     selectedStoryboard,
     timingModel,
     setTimingModel,
-    formats,
-    languages,
-    generating,
     setGenerating,
     useAsync,
     setUseAsync,
-    promptPreview,
-    setPromptPreview,
     generateForm,
     setGenerateForm,
     setScripts,
@@ -61,7 +57,7 @@ function EpisodeWorkspacePageContent() {
     urlScriptId,
     initialSelectedClipId,
     initialScriptTaskId,
-  } = useEpisodeWorkspaceUrlState(searchParams);
+  } = useEpisodeWorkspaceUrlState(searchParams, scripts.length > 0);
   const {
     resolvedVideos,
     error: resolvedVideosError,
@@ -72,10 +68,6 @@ function EpisodeWorkspacePageContent() {
       ? `${selectedTimelineSpec.id}:${selectedTimelineSpec.version}`
       : null,
   });
-  const mainScript = selectedScript;
-  const mainScriptSceneCount = Array.isArray(mainScript?.scenes)
-    ? mainScript?.scenes.length
-    : undefined;
   const workflowStatus: WorkflowStatus = {
     script: scripts.length > 0 ? "ready" : "pending",
     timeline:
@@ -101,7 +93,8 @@ function EpisodeWorkspacePageContent() {
     router,
     initialTab,
     urlScriptId,
-    initialScriptTaskId,
+    initialScriptTaskId: loading ? null : initialScriptTaskId,
+    initialSelectedClipId,
     episode,
     scripts,
     selectedTimelineSpec,
@@ -112,47 +105,51 @@ function EpisodeWorkspacePageContent() {
     useAsync,
     setGenerating,
     showAlert,
-    regenerateScriptId: mainScript?.id ?? null,
+    regenerateScriptId: selectedScript?.id ?? null,
   });
 
-  if (loading || (timelineSpecLoading && initialTab === "timeline")) {
+  if (
+    loading ||
+    !episode ||
+    (timelineSpecLoading && initialTab === "timeline")
+  ) {
+    const missing = !loading && !episode;
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f5f6f8]">
-        <OperatorState title="加载剧集工作台..." />
-      </div>
+      <OperatorShell title="视频编辑" compactNavigation>
+        <OperatorState
+          title={missing ? "剧集不存在" : "加载剧集工作台…"}
+          tone={missing ? "red" : "neutral"}
+          action={
+            missing ? (
+              <button onClick={handleNavigateBack}>返回项目</button>
+            ) : null
+          }
+        />
+      </OperatorShell>
     );
   }
-
-  if (!loading && !episode) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f5f6f8]">
-        <OperatorState title="剧集不存在" tone="red" />
-      </div>
-    );
-  }
-
   return (
     <OperatorShell
-      breadcrumb={
-        isSingleVideoProject(episode)
-          ? ["视频项目", episode!.title]
-          : ["IP 中心", "故事生产", `第${episode!.episode_number}集`]
+      title="视频编辑"
+      rightSlot={
+        <WorkspaceNavigation
+          active={activeTab}
+          select={handleTabChange}
+          back={handleNavigateBack}
+        />
       }
       compactNavigation
-      showGlobalSearch={false}
     >
       <div className="space-y-3">
         <EpisodeWorkspaceHeader
-          episode={episode!}
-          script={mainScript}
+          episode={episode}
+          script={selectedScript}
           scripts={orderedScripts}
           selectedScriptId={selectedScriptId}
           workflowStatus={workflowStatus}
           resolvedVideos={resolvedVideos}
           activeTab={activeTab}
           onTabChange={handleTabChange}
-          onNavigateBack={handleNavigateBack}
-          onGenerateScript={handleGenerateScript}
           onGenerateTimeline={handleGenerateTimeline}
           onSelectScript={handleScriptChange}
           storyboardActionLabel={storyboardActionLabel}
@@ -161,12 +158,12 @@ function EpisodeWorkspacePageContent() {
         />
         <WorkspaceActiveTabContent
           activeTab={activeTab}
-          episode={episode!}
+          episode={episode}
           episodeKey={episodeKey}
           orderedScripts={orderedScripts}
           selectedScriptId={selectedScriptId}
           selectedScript={selectedScript}
-          scriptSceneCount={mainScriptSceneCount}
+          scriptSceneCount={selectedScript?.scenes?.length}
           selectedTimelineSpec={selectedTimelineSpec}
           onTimelineUpdated={setSelectedTimelineSpec}
           resolvedVideos={resolvedVideos}
@@ -180,19 +177,21 @@ function EpisodeWorkspacePageContent() {
           setTimingModel={setTimingModel}
           generateForm={generateForm}
           setGenerateForm={setGenerateForm}
-          formats={formats}
-          languages={languages}
+          formats={state.formats}
+          languages={state.languages}
           useAsync={useAsync}
           setUseAsync={setUseAsync}
-          promptPreview={promptPreview}
-          setPromptPreview={setPromptPreview}
-          generating={generating}
+          promptPreview={state.promptPreview}
+          setPromptPreview={state.setPromptPreview}
+          generating={state.generating}
           regenerating={regenerating}
           scriptTask={scriptTask}
           hasStoryboard={workflowStatus.storyboard === "ready"}
           showAlert={showAlert}
           onGenerateScript={handleGenerateScript}
-          onRegenerateScript={mainScript ? handleRegenerateScript : undefined}
+          onRegenerateScript={
+            selectedScript ? handleRegenerateScript : undefined
+          }
         />
       </div>
     </OperatorShell>

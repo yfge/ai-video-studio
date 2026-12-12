@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { aiAPI } from "@/utils/api/endpoints";
 import { AIModelType, type VirtualIP } from "@/utils/api/types";
@@ -77,6 +78,11 @@ export function VirtualIPImageManager({
 
   const activeVirtualIP = virtualIP || fetchedVirtualIP;
 
+  useEffect(() => {
+    if (activeVirtualIP?.id && window.location.hash.startsWith("#ip-")) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [activeVirtualIP?.id]);
   if (!activeVirtualIP && loading) {
     return (
       <section id="ip-images" className="scroll-mt-24">
@@ -93,8 +99,8 @@ export function VirtualIPImageManager({
     <section id="ip-images" className="scroll-mt-24">
       <OperatorPanel className="overflow-hidden">
         <OperatorSectionHeader
-          title={`${activeVirtualIP.name} - 图片管理`}
-          subtitle="按 IP 资产维护头像、半身、动作和参考图"
+          title="角色形象"
+          subtitle="选择默认头像，管理定妆照、动作与参考图"
           action={
             <button
               type="button"
@@ -105,17 +111,12 @@ export function VirtualIPImageManager({
             </button>
           }
         />
-        <div className="grid gap-4 p-4 lg:grid-cols-[160px_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 p-4 md:grid-cols-[144px_minmax(0,1fr)] xl:grid-cols-[144px_minmax(0,1fr)_340px]">
           <aside className="min-w-0 space-y-4">
             <CategoryFilter
               categories={categories}
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
-            />
-            <OperatorState
-              title="图片资产"
-              detail="图片资产将随 IP 项目进入故事生产。"
-              tone="blue"
             />
           </aside>
           <div className="min-w-0">
@@ -140,8 +141,8 @@ export function VirtualIPImageManager({
               />
             )}
           </div>
-          <aside className="min-w-0 rounded-lg border border-gray-200 bg-white p-4 lg:col-span-2">
-            <div className="mb-4 flex gap-2">
+          <aside className="min-w-0 rounded-lg border border-gray-200 bg-white p-4 order-first md:col-span-2 xl:order-last xl:col-span-1">
+            <div className="mb-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setShowGenerateForm(true)}

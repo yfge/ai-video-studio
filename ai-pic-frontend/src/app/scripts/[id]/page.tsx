@@ -1,174 +1,65 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useAlertModal } from "@/components/shared/modals/AlertModalProvider";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
-  ScriptHeader,
-  WorkflowSteps,
-  ScriptOverviewTab,
-  ScriptScenesTab,
-  ScriptTrafficTab,
-} from "@/components/features";
-import {
+  AuthGuard,
   OperatorShell,
   OperatorState,
-  OperatorTabs,
+  operatorButtonClass,
 } from "@/components/shared";
-import { useScriptDetail, TABS } from "@/hooks/useScriptDetail";
-import { episodeWorkspaceHref } from "@/utils/routes";
+import { scriptAPI } from "@/utils/api/endpoints";
+import { scriptWorkspaceHref } from "@/utils/routes";
 
-export default function ScriptDetailPage() {
+function ScriptRedirect() {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { id } = useParams();
-  const scriptKey = (id as string) || "";
-  const { showAlert } = useAlertModal();
-
-  const state = useScriptDetail({ scriptKey, showAlert });
-
-  const {
-    activeTab,
-    setActiveTab,
-    script,
-    setStructuredScenes,
-    structureLoading,
-    structureError,
-    showStructureEditor,
-    setShowStructureEditor,
-    loading,
-    showExportMenu,
-    setShowExportMenu,
-    focusedScene,
-    setFocusedScene,
-    scenes,
-    dialogues,
-    directions,
-    activeScene,
-    selectedNormalizedScene,
-    sceneBeats,
-    sceneShots,
-    canEditStructure,
-    handleExport,
-    goToSceneDetails,
-    goToSceneStructure,
-  } = state;
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100">
-        <OperatorState title="加载剧本..." />
-      </div>
-    );
-  }
-
-  if (!script) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100">
+  const params = useSearchParams();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function open() {
+      try {
+        const result = await scriptAPI.getScript(id);
+        if (!active) return;
+        if (!result.success || !result.data?.episode_id) {
+          setError(result.error || "未找到剧本对应的剧集");
+          return;
+        }
+        router.replace(scriptWorkspaceHref(result.data, params.get("clipId")));
+      } catch {
+        if (active) setError("暂时无法加载剧本");
+      }
+    }
+    void open();
+    return () => {
+      active = false;
+    };
+  }, [id, router, params]);
+  return (
+    <OperatorShell title="剧本">
+      {error ? (
         <OperatorState
-          title="未找到剧本"
+          title={error}
           tone="red"
           action={
-            <button
-              onClick={() => router.push("/stories")}
-              className="text-xs font-medium text-red-700 underline"
-            >
-              返回故事列表
-            </button>
+            <Link href="/stories" className={operatorButtonClass("secondary")}>
+              返回视频项目
+            </Link>
           }
         />
-      </div>
-    );
-  }
-
-  return (
-    <OperatorShell
-      title="剧本详情"
-      subtitle={script.title}
-      breadcrumb={["IP 中心", "剧本", script.title]}
-    >
-      <div className="space-y-4">
-        <ScriptHeader
-          script={script}
-          showExportMenu={showExportMenu}
-          setShowExportMenu={setShowExportMenu}
-          onExport={handleExport}
-          onNavigateToEpisode={() =>
-            router.push(
-              episodeWorkspaceHref(
-                script.episode_business_id || script.episode_id,
-                {
-                  tab: "script",
-                  scriptId: script.id,
-                },
-              ),
-            )
-          }
-          onNavigateToTimeline={() =>
-            router.push(
-              episodeWorkspaceHref(
-                script.episode_business_id || script.episode_id,
-                {
-                  tab: "timeline",
-                  scriptId: script.id,
-                },
-              ),
-            )
-          }
-        />
-
-        <WorkflowSteps
-          onGoToSceneDetails={goToSceneDetails}
-          onGoToSceneStructure={goToSceneStructure}
-          onGoToTimelineSupport={() =>
-            router.push(
-              episodeWorkspaceHref(
-                script.episode_business_id || script.episode_id,
-                {
-                  tab: "timeline",
-                  scriptId: script.id,
-                },
-              ),
-            )
-          }
-        />
-
-        <OperatorTabs
-          tabs={TABS.map((tab) => ({ key: tab.id, label: tab.name }))}
-          active={activeTab}
-          onChange={setActiveTab}
-        />
-
-        {activeTab === "overview" && (
-          <ScriptOverviewTab
-            script={script}
-            scenes={scenes}
-            dialogues={dialogues}
-            directions={directions}
-          />
-        )}
-
-        {activeTab === "scenes" && (
-          <ScriptScenesTab
-            script={script}
-            scenes={scenes}
-            dialogues={dialogues}
-            directions={directions}
-            focusedScene={focusedScene}
-            setFocusedScene={setFocusedScene}
-            activeScene={activeScene}
-            selectedNormalizedScene={selectedNormalizedScene}
-            sceneBeats={sceneBeats}
-            sceneShots={sceneShots}
-            structureLoading={structureLoading}
-            structureError={structureError}
-            showStructureEditor={showStructureEditor}
-            setShowStructureEditor={setShowStructureEditor}
-            canEditStructure={canEditStructure}
-            setStructuredScenes={setStructuredScenes}
-          />
-        )}
-
-        {activeTab === "traffic" && <ScriptTrafficTab script={script} />}
-      </div>
+      ) : (
+        <OperatorState title="正在打开剧本…" />
+      )}
     </OperatorShell>
+  );
+}
+
+export default function ScriptDetailPage() {
+  return (
+    <AuthGuard>
+      <ScriptRedirect />
+    </AuthGuard>
   );
 }

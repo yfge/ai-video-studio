@@ -90,7 +90,7 @@ export function useEpisodeWorkspaceGenerateScript(args: {
       setGenerating(false);
     }
   }, [
-    episode?.id,
+    episode,
     generateForm,
     notify,
     onSelectScript,

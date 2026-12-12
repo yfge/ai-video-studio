@@ -6,7 +6,6 @@ import {
   OperatorSectionHeader,
   OperatorState,
   type OperatorPaginationModel,
-  operatorButtonClass,
   operatorSelectClass,
 } from "@/components/shared";
 import { GENRES, STATUSES } from "@/hooks/useStories";
@@ -15,26 +14,24 @@ import { StoryProjectCard } from "./StoryProjectCard";
 
 interface StoryListSectionProps {
   stories: Story[];
+  searching?: boolean;
   loading: boolean;
   selectedGenre: string;
   onSelectedGenreChange: (value: string) => void;
   selectedStatus: string;
   onSelectedStatusChange: (value: string) => void;
-  onOpenSingleVideoForm: () => void;
-  onOpenGenerateForm: () => void;
   onDelete: (businessId: string) => void;
   pagination?: OperatorPaginationModel;
 }
 
 export function StoryListSection({
   stories,
+  searching,
   loading,
   selectedGenre,
   onSelectedGenreChange,
   selectedStatus,
   onSelectedStatusChange,
-  onOpenSingleVideoForm,
-  onOpenGenerateForm,
   onDelete,
   pagination,
 }: StoryListSectionProps) {
@@ -55,16 +52,22 @@ export function StoryListSection({
 
       {loading ? (
         <div className="p-4">
-          <OperatorState title="加载故事列表..." />
+          <OperatorState title="正在加载视频项目…" />
         </div>
+      ) : stories.length === 0 && searching ? (
+        <p className="p-6 text-sm text-gray-500">
+          没有匹配的项目，请调整搜索词或筛选条件。
+        </p>
       ) : stories.length === 0 ? (
-        <StoryEmptyState
-          onOpenSingleVideoForm={onOpenSingleVideoForm}
-          onOpenGenerateForm={onOpenGenerateForm}
-        />
+        <div className="p-4">
+          <OperatorState
+            title="暂无视频项目"
+            detail="选择「新建视频」制作短片，或创建系列故事。"
+          />
+        </div>
       ) : (
         <>
-          <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 p-4 md:grid-cols-2 min-[1360px]:grid-cols-3">
             {stories.map((story) => (
               <StoryProjectCard
                 key={story.business_id || story.id}
@@ -114,48 +117,12 @@ function StoryFilters({
         className={operatorSelectClass("w-32")}
         aria-label="按状态筛选故事"
       >
-        <option value="">全部状态</option>
         {STATUSES.map((status) => (
           <option key={status.value} value={status.value}>
             {status.label}
           </option>
         ))}
       </select>
-    </div>
-  );
-}
-
-function StoryEmptyState({
-  onOpenSingleVideoForm,
-  onOpenGenerateForm,
-}: {
-  onOpenSingleVideoForm: () => void;
-  onOpenGenerateForm: () => void;
-}) {
-  return (
-    <div className="p-4">
-      <OperatorState
-        title="暂无视频项目"
-        detail="直接创建 3–5 分钟单条视频，或从 IP 开始制作系列内容。"
-        action={
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onOpenSingleVideoForm}
-              className={operatorButtonClass("primary")}
-            >
-              创建单条视频
-            </button>
-            <button
-              type="button"
-              onClick={onOpenGenerateForm}
-              className={operatorButtonClass("secondary")}
-            >
-              创建系列故事
-            </button>
-          </div>
-        }
-      />
     </div>
   );
 }

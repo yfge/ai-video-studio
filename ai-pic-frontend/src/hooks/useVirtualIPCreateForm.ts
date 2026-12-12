@@ -83,7 +83,6 @@ export function useVirtualIPCreateForm({
       try {
         const response = await virtualIPAPI.createVirtualIP(payload);
         if (response.success && response.data) {
-          onCreated(response.data);
           setShowCreateForm(false);
           resetForm();
           if (previewSourceUrl) {
@@ -112,6 +111,7 @@ export function useVirtualIPCreateForm({
               });
             }
           }
+          onCreated(response.data);
         } else {
           showAlert({
             message: `创建失败: ${response.error || "未知错误"}`,

@@ -1,4 +1,9 @@
-import { useEffect, useRef, type MutableRefObject } from "react";
+import {
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  type MutableRefObject,
+} from "react";
 import type { ProductionCanvasResolvedContext } from "@/utils/api/types";
 import { executeProductionCanvasReadyNodes } from "./productionCanvasAutoExecution";
 import type { ProductionCanvasContextDraft } from "./productionCanvasContext";
@@ -59,7 +64,7 @@ export function useProductionCanvasExecutionActions({
   ) => void;
 }) {
   const nodesRef = useRef(nodes);
-  nodesRef.current = nodes;
+
   const continueAutoExecutionRef = useRef<() => void>(() => undefined);
 
   const executeSkillRequest = async (
@@ -125,7 +130,10 @@ export function useProductionCanvasExecutionActions({
       setExecutingNodeId(null);
     }
   };
-  continueAutoExecutionRef.current = () => void continueAutoExecution();
+  useLayoutEffect(() => {
+    nodesRef.current = nodes;
+    continueAutoExecutionRef.current = () => void continueAutoExecution();
+  });
   useEffect(() => {
     if (!autoContinuationPendingRef.current) return;
     autoContinuationPendingRef.current = false;

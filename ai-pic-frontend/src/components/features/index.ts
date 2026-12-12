@@ -12,13 +12,7 @@ export {
   type TimelineItem,
 } from "./Timeline/Timeline";
 export { VirtualIPImageManager } from "./virtual-ip-images/VirtualIPImageManager";
-export {
-  ScriptHeader,
-  WorkflowSteps,
-  ScriptOverviewTab,
-  ScriptScenesTab,
-  ScriptTrafficTab,
-} from "./script";
+export { ScriptOverviewTab, ScriptScenesTab, ScriptTrafficTab } from "./script";
 export {
   VirtualIPAdditionalInfoSection,
   VirtualIPEnvironmentPanel,

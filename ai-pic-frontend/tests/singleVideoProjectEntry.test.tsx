@@ -126,8 +126,6 @@ describe("single-video project entry", () => {
         onSelectedGenreChange={() => {}}
         selectedStatus=""
         onSelectedStatusChange={() => {}}
-        onOpenSingleVideoForm={() => {}}
-        onOpenGenerateForm={() => {}}
         onDelete={() => {}}
       />,
       { container: dom.window.document.body },
@@ -136,7 +134,7 @@ describe("single-video project entry", () => {
     const link = utils.getByRole("link", { name: "打开视频" });
     assert.equal(
       link.getAttribute("href"),
-      "/episodes/20/workspace?tab=script&taskId=30",
+      "/episodes/20/workspace?tab=script&taskId=30&resume=1",
     );
     assert.equal(utils.queryByRole("link", { name: "生成剧集" }), null);
     assert.ok(utils.getByText("无需预先配置 IP"));

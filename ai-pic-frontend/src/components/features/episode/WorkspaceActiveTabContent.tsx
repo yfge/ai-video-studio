@@ -108,6 +108,7 @@ export function WorkspaceActiveTabContent({
   if (activeTab === "script") {
     return (
       <WorkspaceScriptTabContent
+        key={selectedScript?.id ?? "new"}
         script={selectedScript}
         generateForm={generateForm}
         setGenerateForm={setGenerateForm}
@@ -131,7 +132,6 @@ export function WorkspaceActiveTabContent({
         episodeId={episode.id}
         scripts={orderedScripts}
         selectedScriptId={selectedScriptId}
-        selectedScript={selectedScript}
         selectedTimelineSpec={selectedTimelineSpec}
         onTimelineUpdated={onTimelineUpdated}
         resolvedVideos={resolvedVideos}

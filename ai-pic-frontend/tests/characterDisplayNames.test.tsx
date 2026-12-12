@@ -30,7 +30,6 @@ describe("character display names", () => {
         onSelectedGenreChange={() => undefined}
         selectedStatus=""
         onSelectedStatusChange={() => undefined}
-        onOpenGenerateForm={() => undefined}
         onDelete={() => undefined}
       />,
       { container: dom.window.document.body },

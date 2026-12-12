@@ -12,6 +12,10 @@ export default async function EpisodePage({
 }: EpisodePageProps) {
   const { id: episodeId } = await params;
   const resolvedSearchParams = (await searchParams) ?? {};
+  const param = (key: string) => {
+    const value = resolvedSearchParams[key];
+    return typeof value === "string" ? value : undefined;
+  };
   const action =
     typeof resolvedSearchParams.action === "string"
       ? resolvedSearchParams.action
@@ -38,6 +42,7 @@ export default async function EpisodePage({
       tab,
       scriptId,
       action,
+      extraParams: { clipId: param("clipId"), taskId: param("taskId") },
     }),
   );
 }

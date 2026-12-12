@@ -8,15 +8,32 @@ import {
   operatorButtonClass,
 } from "@/components/shared";
 
-type ScriptSubTab = "overview" | "scenes";
+import type { Script } from "@/utils/api/types";
+import {
+  SCRIPT_TABS,
+  type ScriptTabId as ScriptSubTab,
+} from "@/hooks/scriptTabs";
+
+function downloadScript(script: Script) {
+  const file = new Blob([script.content ?? ""], {
+    type: "text/plain;charset=utf-8",
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = (script.title || "剧本") + ".txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
 
 export function ScriptTabToolbar({
+  script,
   activeSubTab,
   setActiveSubTab,
   onOpenRegenerate,
   regenerating,
   canRegenerate,
 }: {
+  script: Script;
   activeSubTab: ScriptSubTab;
   setActiveSubTab: (tab: ScriptSubTab) => void;
   onOpenRegenerate: () => void;
@@ -26,23 +43,32 @@ export function ScriptTabToolbar({
   return (
     <OperatorToolbar>
       <OperatorTabs
-        tabs={[
-          { key: "overview", label: "概览" },
-          { key: "scenes", label: "场景" },
-        ]}
+        tabs={SCRIPT_TABS.map((tab) => ({ key: tab.id, label: tab.name }))}
         active={activeSubTab}
         onChange={setActiveSubTab}
       />
-      {canRegenerate ? (
+      <div className="flex flex-wrap gap-2">
         <button
-          type="button"
-          onClick={onOpenRegenerate}
-          disabled={regenerating}
           className={operatorButtonClass("secondary")}
+          disabled={!script.content}
+          title={
+            script.content ? "下载当前版本" : "当前版本没有可下载的剧本文本"
+          }
+          onClick={() => downloadScript(script)}
         >
-          {regenerating ? "重新生成中..." : "重新生成剧本"}
+          下载 TXT
         </button>
-      ) : null}
+        {canRegenerate ? (
+          <button
+            type="button"
+            onClick={onOpenRegenerate}
+            disabled={regenerating}
+            className={operatorButtonClass("secondary")}
+          >
+            {regenerating ? "重新生成中..." : "重新生成剧本"}
+          </button>
+        ) : null}
+      </div>
     </OperatorToolbar>
   );
 }
@@ -66,7 +92,7 @@ export function ScriptRegenerateModal({
   return (
     <OperatorModalFrame
       title="重新生成剧本"
-      subtitle="使用最新分类优化创建新的剧本内容"
+      subtitle="会生成新版本，可能产生模型费用。"
       footer={
         <>
           <button

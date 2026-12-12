@@ -1,3 +1,4 @@
+import { WorkspaceNavigation } from "../src/components/features/episode/WorkspaceNavigation";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
@@ -248,10 +249,8 @@ describe("EpisodeTimelineWorkspace layout", () => {
         scripts={[selectedScript]}
         selectedScriptId={selectedScript.id}
         workflowStatus={workflowStatus}
-        activeTab="timeline"
+        activeTab="script"
         onTabChange={(tab) => tabChanges.push(tab)}
-        onNavigateBack={() => {}}
-        onGenerateScript={() => {}}
         onGenerateTimeline={() => {}}
         onSelectScript={() => {}}
       />,
@@ -397,30 +396,26 @@ describe("EpisodeTimelineWorkspace layout", () => {
     );
     assert.equal(utils.queryByText("步骤 1"), null);
     assert.equal(utils.queryByRole("button", { name: "剧集概要" }), null);
-    const supportButton = utils.getByRole("button", { name: "支持视图" });
-    assert.equal(supportButton.textContent?.trim(), "");
-    assert.equal(supportButton.getAttribute("title"), "支持视图");
-    assert.equal(
-      supportButton.getAttribute("data-support-view-trigger"),
-      "icon",
+    const nav = render(
+      <WorkspaceNavigation
+        active="timeline"
+        select={(tab) => tabChanges.push(tab)}
+        back={() => tabChanges.push("back")}
+      />,
     );
-    assert.ok(supportButton.querySelector("svg"));
-    assert.doesNotMatch(supportButton.className, /border-gray-200/);
-    assert.match(supportButton.className, /w-6/);
-    assert.match(supportButton.className, /min-\[760px\]:w-8/);
-    assert.equal(supportButton.getAttribute("aria-expanded"), "false");
-    assert.equal(utils.queryByRole("button", { name: "剧本设置" }), null);
-
-    fireEvent.click(supportButton);
-    assert.equal(supportButton.getAttribute("aria-expanded"), "true");
-    assert.ok(utils.getByRole("button", { name: "剧本设置" }));
-    assert.ok(utils.getByRole("button", { name: "分镜参考" }));
-    assert.ok(utils.getByRole("button", { name: "临时角色/IP 绑定" }));
-
-    fireEvent.click(utils.getByRole("button", { name: "分镜参考" }));
-    assert.deepEqual(tabChanges, ["storyboard"]);
-    assert.equal(supportButton.getAttribute("aria-expanded"), "false");
-    assert.equal(utils.queryByRole("button", { name: "剧本设置" }), null);
+    assert.equal(
+      nav.getByRole("button", { name: "时间轴" }).getAttribute("aria-current"),
+      "page",
+    );
+    for (const name of ["分镜", "选角", "剧本", "概要", "← 返回"])
+      fireEvent.click(nav.getByRole("button", { name }));
+    assert.deepEqual(tabChanges, [
+      "storyboard",
+      "characters",
+      "script",
+      "overview",
+      "back",
+    ]);
   });
 
   it("uses the compact workspace header on storyboard support tabs", () => {
@@ -441,8 +436,6 @@ describe("EpisodeTimelineWorkspace layout", () => {
         resolvedVideos={resolvedVideosMissing()}
         activeTab="storyboard"
         onTabChange={(tab) => tabChanges.push(tab)}
-        onNavigateBack={() => {}}
-        onGenerateScript={() => {}}
         onGenerateTimeline={() => {}}
         onSelectScript={() => {}}
         storyboardActionLabel="进入片段分镜"
@@ -466,9 +459,14 @@ describe("EpisodeTimelineWorkspace layout", () => {
       ),
     );
 
-    const supportButton = utils.getByRole("button", { name: "支持视图" });
-    fireEvent.click(supportButton);
-    fireEvent.click(utils.getByRole("button", { name: "剧本设置" }));
+    const nav = render(
+      <WorkspaceNavigation
+        active="storyboard"
+        select={(tab) => tabChanges.push(tab)}
+        back={() => {}}
+      />,
+    );
+    fireEvent.click(nav.getByRole("button", { name: "剧本" }));
     assert.deepEqual(tabChanges, ["script"]);
   });
 
@@ -3297,8 +3295,6 @@ describe("EpisodeTimelineWorkspace layout", () => {
         resolvedVideos={resolvedVideosMissing()}
         activeTab="timeline"
         onTabChange={() => {}}
-        onNavigateBack={() => {}}
-        onGenerateScript={() => {}}
         onGenerateTimeline={() => {}}
         onSelectScript={() => {}}
         storyboardActionLabel="进入片段分镜"
@@ -3363,8 +3359,6 @@ describe("EpisodeTimelineWorkspace layout", () => {
         resolvedVideos={resolvedVideos("https://example.com/clip-ready.mp4")}
         activeTab="timeline"
         onTabChange={() => {}}
-        onNavigateBack={() => {}}
-        onGenerateScript={() => {}}
         onGenerateTimeline={() => {}}
         onSelectScript={() => {}}
         storyboardActionLabel="进入片段分镜"
@@ -3393,8 +3387,6 @@ describe("EpisodeTimelineWorkspace layout", () => {
         }}
         activeTab="timeline"
         onTabChange={() => {}}
-        onNavigateBack={() => {}}
-        onGenerateScript={() => {}}
         onGenerateTimeline={() => {}}
         onSelectScript={() => {}}
         storyboardActionLabel="打开分镜辅助"
@@ -3402,10 +3394,10 @@ describe("EpisodeTimelineWorkspace layout", () => {
       />,
       { container: dom.window.document.body },
     );
-    assert.match(
-      dialogueOnlyTimeline.getByRole("button", { name: "生成 Timeline" })
-        .className,
-      /bg-blue-600/,
+    // The timeline toolbar owns generation inside this view.
+    assert.equal(
+      dialogueOnlyTimeline.queryByRole("button", { name: "生成 Timeline" }),
+      null,
     );
   });
 });

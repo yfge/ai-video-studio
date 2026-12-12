@@ -24,8 +24,6 @@ interface EpisodeWorkspaceHeaderProps {
   resolvedVideos?: TimelineResolvedVideoListResponse | null;
   activeTab: TabKey;
   onTabChange: (tab: TabKey) => void;
-  onNavigateBack: () => void;
-  onGenerateScript?: () => void;
   onGenerateTimeline?: () => void;
   onSelectScript: (scriptId: number | null) => void;
   storyboardActionLabel?: string;
@@ -42,8 +40,6 @@ export function EpisodeWorkspaceHeader({
   resolvedVideos,
   activeTab,
   onTabChange,
-  onNavigateBack,
-  onGenerateScript,
   onGenerateTimeline,
   onSelectScript,
   storyboardActionLabel = "打开分镜辅助",
@@ -58,9 +54,15 @@ export function EpisodeWorkspaceHeader({
     resolvedVideos,
   });
 
+  const kind = productionState.primaryAction.kind;
   const runPrimaryAction = () => {
+    if (kind === "open-timeline" && activeTab === "timeline") {
+      document
+        .getElementById("episode-output")
+        ?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     runProductionAction(productionState.primaryAction.kind, {
-      onGenerateScript,
       onGenerateTimeline,
       onOpenStoryboard,
       onTabChange,
@@ -69,12 +71,14 @@ export function EpisodeWorkspaceHeader({
 
   return (
     <EpisodeWorkspaceTimelineHeader
+      hideAction={
+        (kind === "generate-script" && activeTab === "script") ||
+        (kind === "generate-timeline" && activeTab === "timeline")
+      }
       episode={episode}
       scripts={scripts}
       selectedScriptId={selectedScriptId}
       productionState={productionState}
-      onTabChange={onTabChange}
-      onNavigateBack={onNavigateBack}
       onSelectScript={onSelectScript}
       onPrimaryAction={runPrimaryAction}
       singleVideoProject={singleVideoProject}
@@ -85,14 +89,13 @@ export function EpisodeWorkspaceHeader({
 function runProductionAction(
   kind: ProductionActionKind,
   handlers: {
-    onGenerateScript?: () => void;
     onGenerateTimeline?: () => void;
     onOpenStoryboard?: () => void;
     onTabChange: (tab: TabKey) => void;
   },
 ) {
   if (kind === "generate-script") {
-    handlers.onGenerateScript?.();
+    handlers.onTabChange("script");
     return;
   }
   if (kind === "generate-timeline") {

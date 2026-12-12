@@ -1,6 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  isSingleVideoProject,
+  projectHref,
+  singleVideoProjectEpisodeId,
+} from "@/utils/singleVideoProject";
+import { useEffect, useState } from "react";
 import {
   OperatorPanel,
   OperatorInspector,
@@ -10,8 +17,6 @@ import {
   OperatorWorkspace,
   StatusPill,
   operatorButtonClass,
-  operatorTableClass,
-  operatorTableHeadClass,
 } from "@/components/shared";
 import { useAlertModal } from "@/components/shared/modals/AlertModalProvider";
 import { StoryNovelExportPanel } from "@/components/features/story-detail/StoryNovelExportPanel";
@@ -25,6 +30,8 @@ import {
   hasTimeline,
   latestScript,
   storyDisplayText,
+  storyStatus,
+  storyGenre,
 } from "./StoryProductionModel";
 // prettier-ignore
 import { CharacterChip, StoryEnvironmentCoverage, StoryOutlineSection } from "./StoryProductionDetailParts";
@@ -53,7 +60,15 @@ export function StoryProductionDetail({ storyKey }: { storyKey: string }) {
   } = state;
   const openEpisodeGeneration = useEpisodeGenerationAnchor(setGenOpen);
   const [novelTaskLocked, setNovelTaskLocked] = useState(false);
-  if (loading) {
+  const router = useRouter();
+  const redirectTo =
+    story && isSingleVideoProject(story) && singleVideoProjectEpisodeId(story)
+      ? projectHref(story)
+      : null;
+  useEffect(() => {
+    if (redirectTo) router.replace(redirectTo);
+  }, [router, redirectTo]);
+  if (loading || redirectTo) {
     return <OperatorState title="加载故事详情..." />;
   }
   if (!story) {
@@ -68,16 +83,20 @@ export function StoryProductionDetail({ storyKey }: { storyKey: string }) {
       main={
         <OperatorMainCanvas className="space-y-5">
           <OperatorPanel className="p-5">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="flex items-center gap-3">
-                  <h1 className="text-lg font-semibold text-gray-950">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-lg font-semibold text-gray-950">
                     {story.title}
-                  </h1>
-                  <StatusPill tone="green">{story.status}</StatusPill>
+                  </h2>
+                  <StatusPill
+                    tone={story.status === "published" ? "green" : "gray"}
+                  >
+                    {storyStatus(story.status)}
+                  </StatusPill>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
-                  <span>{story.genre}</span>
+                  <span>{storyGenre(story.genre)}</span>
                   {story.theme ? <span>{story.theme}</span> : null}
                   {story.duration_minutes ? (
                     <span>{story.duration_minutes} 分钟</span>
@@ -97,10 +116,20 @@ export function StoryProductionDetail({ storyKey }: { storyKey: string }) {
                   >
                     生成剧集
                   </button>
-                ) : null}
-                <button className={operatorButtonClass("secondary")}>
-                  编辑故事
-                </button>
+                ) : (
+                  <a
+                    href="#novel-workflow"
+                    className={operatorButtonClass("primary")}
+                  >
+                    小说与改编
+                  </a>
+                )}
+                <Link
+                  className={operatorButtonClass("secondary")}
+                  href="/stories"
+                >
+                  返回项目列表
+                </Link>
               </div>
             </div>
             <p className="mt-4 line-clamp-6 max-w-3xl text-sm leading-6 text-gray-700">
@@ -120,6 +149,43 @@ export function StoryProductionDetail({ storyKey }: { storyKey: string }) {
             </div>
           </OperatorPanel>
 
+          <OperatorPanel>
+            <OperatorSectionHeader
+              title="剧集"
+              action={
+                <span className="text-xs text-gray-500">
+                  {loadingScripts ? "剧本加载中" : `共 ${episodes.length} 集`}
+                </span>
+              }
+            />
+            <div className="divide-y divide-gray-100">
+              {!episodes.length && (
+                <p className="p-5 text-sm text-gray-500">
+                  {story.workflow_mode === "novel_adaptation_v1"
+                    ? "完成改编计划后，剧集会出现在这里。"
+                    : "从故事大纲生成第一集后，就可以开始写剧本。"}
+                </p>
+              )}
+              {episodes.map((episode) => {
+                const script = latestScript(scriptsByEpisode[episode.id] || []);
+                const timelineReady = hasTimeline(
+                  episode,
+                  script,
+                  timelinesByEpisode[episode.id] || [],
+                );
+                const storyboardReady = hasStoryboard(script);
+                return (
+                  <StoryEpisodeProductionRow
+                    key={episode.id}
+                    episode={episode}
+                    script={script}
+                    timelineReady={timelineReady}
+                    storyboardReady={storyboardReady}
+                  />
+                );
+              })}
+            </div>
+          </OperatorPanel>
           <StoryOutlineSection
             story={story}
             locked={novelTaskLocked}
@@ -137,58 +203,10 @@ export function StoryProductionDetail({ storyKey }: { storyKey: string }) {
               <StoryDetailEpisodeGeneration state={state} />
             </>
           )}
-
-          <OperatorPanel>
-            <OperatorSectionHeader
-              title="4. 剧集生产状态"
-              action={
-                <span className="text-xs text-gray-500">
-                  {loadingScripts ? "剧本加载中" : `共 ${episodes.length} 集`}
-                </span>
-              }
-            />
-            <div className="overflow-x-auto">
-              <table className={`${operatorTableClass} min-w-[760px]`}>
-                <thead className={operatorTableHeadClass}>
-                  <tr>
-                    <th className="px-5 py-3 text-left font-medium">集数</th>
-                    <th className="px-4 py-3 text-left font-medium">标题</th>
-                    <th className="px-4 py-3 text-left font-medium">剧本</th>
-                    <th className="px-4 py-3 text-left font-medium">时间轴</th>
-                    <th className="px-4 py-3 text-left font-medium">分镜</th>
-                    <th className="px-5 py-3 text-right font-medium">操作</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {episodes.map((episode) => {
-                    const script = latestScript(
-                      scriptsByEpisode[episode.id] || [],
-                    );
-                    const timelineReady = hasTimeline(
-                      episode,
-                      script,
-                      timelinesByEpisode[episode.id] || [],
-                    );
-                    const storyboardReady = hasStoryboard(script);
-                    return (
-                      <StoryEpisodeProductionRow
-                        key={episode.id}
-                        episode={episode}
-                        script={script}
-                        timelineReady={timelineReady}
-                        storyboardReady={storyboardReady}
-                      />
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </OperatorPanel>
         </OperatorMainCanvas>
       }
       inspector={
-        <OperatorInspector title="生产控制" subtitle="就绪检查和生产准备">
-          <h2 className="text-sm font-semibold">IP 生产准备</h2>
+        <OperatorInspector title="制作准备">
           <div className="mt-4">
             <StoryReadinessPanel
               readiness={readiness}

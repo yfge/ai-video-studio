@@ -58,14 +58,24 @@ export function useStories({ showAlert }: UseStoriesOptions) {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [storyItems, virtualIPItems] = await Promise.all([
+      const [storyItems, virtualIPItems] = await Promise.allSettled([
         fetchAllPages((skip, limit) => storyAPI.getStories({ skip, limit })),
         fetchAllPages((skip, limit) =>
           virtualIPAPI.getVirtualIPs({ skip, limit }),
         ),
       ]);
-      setAllStories(storyItems);
-      setVirtualIPs(virtualIPItems);
+      if (storyItems.status === "fulfilled") setAllStories(storyItems.value);
+      if (virtualIPItems.status === "fulfilled")
+        setVirtualIPs(virtualIPItems.value);
+      const errors = [
+        storyItems.status === "rejected" && "视频项目",
+        virtualIPItems.status === "rejected" && "角色",
+      ].filter(Boolean);
+      if (errors.length)
+        showAlert({
+          message: errors.join("、") + "加载失败，请刷新重试",
+          variant: "error",
+        });
     } catch (error) {
       console.error("加载数据失败:", error);
       showAlert({ message: "加载数据失败", variant: "error" });
