@@ -138,6 +138,13 @@ export function StudioSearch() {
         ref={ref}
         aria-label="工作室搜索"
         onClose={() => setOpen(false)}
+        onKeyDown={(event) => {
+          // A native search input consumes Escape to clear the query first.
+          if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.close();
+          }
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) ref.current?.close();
         }}

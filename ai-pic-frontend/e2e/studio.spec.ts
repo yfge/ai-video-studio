@@ -56,6 +56,7 @@ for (const width of [1440, 390]) {
       "/virtual-ip/ip-5",
     );
     await page.keyboard.press("Escape");
+    await expect(search).toBeHidden();
     await page.getByRole("link", { name: "查看全部虚拟角色" }).click();
     await expect(page).toHaveURL(/\/virtual-ip$/);
     await expect(portrait).toHaveAttribute("href", "/virtual-ip/ip-5");

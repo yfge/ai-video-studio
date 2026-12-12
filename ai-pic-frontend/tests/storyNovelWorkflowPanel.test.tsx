@@ -6,6 +6,7 @@ import React from "react";
 
 import { parseCharacterArcs } from "../src/components/features/story-detail/StoryNovelAdaptationEpisodeCard";
 import { applyCanonSuggestion } from "../src/components/features/story-detail/StoryNovelCanonPanel";
+import { StoryNovelChapterEditor } from "../src/components/features/story-detail/StoryNovelChapterEditor";
 import { StoryNovelWorkflowPanel } from "../src/components/features/story-detail/StoryNovelWorkflowPanel";
 import { updateStoryNovelCanon } from "../src/utils/api/endpoints/story-novel.endpoints";
 import type {
@@ -78,6 +79,30 @@ describe("StoryNovelWorkflowPanel", () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it("preserves a draft across a same-version refresh and resets on a new version", () => {
+    const chapter = revision.chapters[0];
+    const editor = (updated_at: string, content_text: string) => (
+      <StoryNovelChapterEditor
+        storyId={story.business_id}
+        revision={{
+          ...revision,
+          chapters: [{ ...chapter, updated_at, content_text }],
+        }}
+        busy={false}
+        onSave={() => {}}
+        onMove={() => {}}
+        onRegenerate={() => {}}
+      />
+    );
+    const utils = render(editor(chapter.updated_at, chapter.content_text));
+    const body = () => utils.getByLabelText("第1章正文") as HTMLTextAreaElement;
+    fireEvent.input(body(), { target: { value: "未提交的修改" } });
+    utils.rerender(editor(chapter.updated_at, chapter.content_text));
+    assert.equal(body().value, "未提交的修改");
+    utils.rerender(editor("2026-07-22T01:01:00Z", "新版本正文"));
+    assert.equal(body().value, "新版本正文");
   });
 
   it("parses editable character arcs as simple per-line mappings", () => {

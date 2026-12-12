@@ -105,7 +105,20 @@ jobs:
           scripts/harness/bootstrap_worktree.sh --mode lite
 
       - name: Doctor
-        run: python scripts/harness/doctor.py --run-id "$HARNESS_RUN_ID" --nginx-url "http://localhost:$HARNESS_NGINX_PORT" --api-url "http://localhost:$HARNESS_API_PORT" --frontend-url "http://localhost:$HARNESS_WEB_PORT"
+        run: |
+          for attempt in {1..20}; do
+            if python scripts/harness/doctor.py --run-id "$HARNESS_RUN_ID" \
+              --env-file "docker/.env.harness.$HARNESS_RUN_ID" \
+              --nginx-url "http://localhost:$HARNESS_NGINX_PORT" \
+              --api-url "http://localhost:$HARNESS_API_PORT" \
+              --frontend-url "http://localhost:$HARNESS_WEB_PORT"; then
+              exit 0
+            fi
+            sleep 4
+          done
+          docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+          cat "artifacts/runs/$HARNESS_RUN_ID/doctor.json"
+          exit 1
 
       - name: Golden path mock smoke
         run: python scripts/harness/run_golden_path.py --scenario mock_smoke --run-id "$HARNESS_RUN_ID" --base-url "http://localhost:$HARNESS_NGINX_PORT" --api-url "http://localhost:$HARNESS_API_PORT"
