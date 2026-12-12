@@ -3336,7 +3336,7 @@ describe("EpisodeTimelineWorkspace layout", () => {
     assert.match(missingAction.className, /text-amber-700/);
     assert.doesNotMatch(missingAction.className, /bg-amber-50/);
     assert.doesNotMatch(missingAction.className, /border-amber-200/);
-    assert.match(missingAction.className, /rounded-md/);
+    assert.match(missingAction.className, /rounded-lg/);
     assert.doesNotMatch(missingAction.className, /w-8/);
     assert.match(missingAction.className, /!h-6/);
     assert.match(missingAction.className, /min-\[760px\]:!h-8/);

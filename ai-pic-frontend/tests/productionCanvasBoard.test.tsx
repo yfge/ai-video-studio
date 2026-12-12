@@ -32,10 +32,9 @@ describe("ProductionCanvasBoard", () => {
 
     assert.equal(productionNavItems[canvasIndex]?.label, "创作画布");
     assert.equal(productionNavItems[canvasIndex]?.icon, "canvas");
-    assert.equal(
-      productionNavItems[canvasIndex - 1]?.href,
-      "/",
-      "canvas entry should sit immediately after the workbench",
+    assert.deepEqual(
+      productionNavItems.slice(0, canvasIndex + 1).map((entry) => entry.href),
+      ["/", "/stories", "/canvas"],
     );
   });
 

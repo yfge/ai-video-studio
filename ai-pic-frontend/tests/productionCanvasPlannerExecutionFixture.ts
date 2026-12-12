@@ -92,6 +92,9 @@ export function installCanvasPlanExecutionFetch(): PlannerFetchStub {
         episode_id: 123,
         task_id: 44,
       },
+      production_context: {
+        brief: { ready_for_execution: true, clarifications: [] },
+      },
       nodes: planExecutionNodes(),
       selected_assets: {
         virtual_ips: [{ id: 1, name: "林妹妹" }],
