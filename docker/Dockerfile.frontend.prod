@@ -1,18 +1,17 @@
 ARG NODE_BASE_IMAGE=node:22.20.0-alpine
 FROM ${NODE_BASE_IMAGE} AS builder
 
-WORKDIR /app
+WORKDIR /app/ai-pic-frontend
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY ai-pic-frontend/package*.json ./
 RUN npm ci
 
-COPY ai-pic-frontend ./ai-pic-frontend
-WORKDIR /app/ai-pic-frontend
+COPY ai-pic-frontend ./
 ## 生产镜像不使用本地开发的 .env.local，避免把 localhost 等开发配置打进 bundle
 RUN rm -f .env.local
 ENV NODE_ENV=production
-RUN npm run build
+RUN npm run build -- --webpack && rm -rf node_modules .next/cache
 
 FROM ${NODE_BASE_IMAGE}
 

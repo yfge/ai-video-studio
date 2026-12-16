@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./mv-review.css";
 
 @theme {
   --color-background: #f5f6fb;

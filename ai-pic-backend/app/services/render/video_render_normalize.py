@@ -8,7 +8,7 @@ import subprocess
 from typing import Any, Sequence
 
 from app.core.logging import get_logger
-from app.services.render.video_ffmpeg import trim_clip_to_duration
+from app.services.render.video_ffmpeg import MEDIA_INPUT, trim_clip_to_duration
 from app.services.render.video_render_spec import RenderVideoSpec, allocate_frame_counts
 
 logger = get_logger()
@@ -20,14 +20,27 @@ def prepare_render_clips(
     descriptions: Sequence[str | None],
     work_dir: str,
     render_spec: RenderVideoSpec | None,
+    keep_original_audio: bool = False,
 ) -> tuple[list[str], str | None]:
     frame_counts = allocate_frame_counts(durations, render_spec) if render_spec else []
     paths: list[str] = []
+    keep_sound = bool(render_spec and keep_original_audio)
+    if keep_sound:
+        has_audio = [probe_render_video(path)["has_audio"] for path in raw_paths]
+        if any(has_audio) and not all(has_audio):
+            index = has_audio.index(False)
+            return [], f"Missing original audio: {descriptions[index] or index}"
+        keep_sound = all(has_audio)
+    suffix = "mov" if keep_sound else "mp4"
     for index, raw_path in enumerate(raw_paths):
-        output_path = os.path.join(work_dir, f"trimmed_{index:03d}.mp4")
+        output_path = os.path.join(work_dir, f"trimmed_{index:03d}.{suffix}")
         success = (
             normalize_video_clip(
-                raw_path, output_path, spec=render_spec, frame_count=frame_counts[index]
+                raw_path,
+                output_path,
+                spec=render_spec,
+                frame_count=frame_counts[index],
+                keep_sound=keep_sound,
             )
             if render_spec
             else trim_clip_to_duration(raw_path, output_path, durations[index])
@@ -44,14 +57,29 @@ def normalize_video_clip(
     *,
     spec: RenderVideoSpec,
     frame_count: int,
+    keep_sound: bool = False,
 ) -> bool:
     """Re-encode one clip to the shared canvas, fps, codec, and frame count."""
     duration = frame_count / spec.fps
+    audio = ["-an"]
+    if keep_sound:
+        samples = round(duration * 48000)
+        audio = [
+            "-map",
+            "0:a:0",
+            "-ac",
+            "2",
+            "-c:a",
+            "pcm_s16le",
+            "-af",
+            f"aresample=48000,apad,atrim=end_sample={samples},asetpts=PTS-STARTPTS",
+        ]
+    blur = min(20, spec.width // 4, spec.height // 4)
     filters = (
         f"[0:v]fps={spec.fps},split=2[bg][fg];"
         f"[bg]scale={spec.width}:{spec.height}:"
         "force_original_aspect_ratio=increase,"
-        f"crop={spec.width}:{spec.height},boxblur=20:2[bgfill];"
+        f"crop={spec.width}:{spec.height},boxblur={blur}:2[bgfill];"
         f"[fg]scale={spec.width}:{spec.height}:"
         "force_original_aspect_ratio=decrease[fgfit];"
         "[bgfill][fgfit]overlay=(W-w)/2:(H-h)/2,"
@@ -62,13 +90,18 @@ def normalize_video_clip(
     cmd = [
         "ffmpeg",
         "-y",
+        *MEDIA_INPUT,
         "-i",
         input_path,
+        "-map_metadata",
+        "-1",
+        "-map_chapters",
+        "-1",
         "-filter_complex",
         filters,
         "-map",
         "[outv]",
-        "-an",
+        *audio,
         "-c:v",
         "libx264",
         "-preset",
@@ -77,8 +110,8 @@ def normalize_video_clip(
         "20",
         "-r",
         str(spec.fps),
-        "-frames:v",
-        str(frame_count),
+        "-movie_timescale",
+        str(spec.fps * 1000),
         "-movflags",
         "+faststart",
         output_path,
@@ -128,6 +161,7 @@ def probe_render_video(path: str) -> dict[str, Any]:
         "ffprobe",
         "-v",
         "error",
+        *MEDIA_INPUT,
         "-show_entries",
         "format=duration:stream=codec_type,width,height,avg_frame_rate,nb_frames,duration",
         "-of",
@@ -144,7 +178,17 @@ def probe_render_video(path: str) -> dict[str, Any]:
         ),
         {},
     )
+    audio = next(
+        (
+            item
+            for item in payload.get("streams", [])
+            if item.get("codec_type") == "audio"
+        ),
+        None,
+    )
     return {
+        "has_audio": audio is not None,
+        "audio_duration_seconds": _positive_float((audio or {}).get("duration")),
         "width": _maybe_int(video.get("width")),
         "height": _maybe_int(video.get("height")),
         "fps": _fraction_float(video.get("avg_frame_rate")),
@@ -154,6 +198,15 @@ def probe_render_video(path: str) -> dict[str, Any]:
             (payload.get("format") or {}).get("duration")
         ),
     }
+
+
+def audio_meets_duration(probe: dict[str, Any], spec: RenderVideoSpec) -> bool:
+    length = probe["audio_duration_seconds"] or probe["duration_seconds"]
+    return bool(
+        probe["has_audio"]
+        and length
+        and length + 1 / spec.fps >= spec.total_duration_seconds
+    )
 
 
 def render_video_matches_spec(probe: dict[str, Any], spec: RenderVideoSpec) -> bool:

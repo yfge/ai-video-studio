@@ -12,6 +12,7 @@ ai-pic-frontend/.next
 **/__pycache__
 **/*.pyc
 uploads
+**/mv-assets
 logs
 *.log
 .coverage
@@ -25,3 +26,5 @@ docker/redis_data
 artifacts
 tmp
 .cache
+**/*.db*
+**/*.sqlite*

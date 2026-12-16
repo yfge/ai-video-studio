@@ -30,6 +30,7 @@ services:
     command: ["/bin/bash", "/app/backend-entrypoint.sh"]
     volumes:
       - uploads_data:/app/ai-pic-backend/uploads
+      - mv_assets_data:/app/ai-pic-backend/mv-assets
     depends_on:
       - ai-video-mysql
       - ai-video-redis
@@ -54,6 +55,7 @@ services:
       ]
     volumes:
       - uploads_data:/app/ai-pic-backend/uploads
+      - mv_assets_data:/app/ai-pic-backend/mv-assets
     depends_on:
       - ai-video-backend
       - ai-video-redis
@@ -99,6 +101,7 @@ services:
     restart: always
 
 volumes:
+  mv_assets_data:
   mysql_data:
     driver: local
     driver_opts:

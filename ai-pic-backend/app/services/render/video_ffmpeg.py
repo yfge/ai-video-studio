@@ -11,6 +11,14 @@ from app.core.logging import get_logger
 
 logger = get_logger()
 
+# Allow media containers only, never playlists, pseudo-protocols or network reads.
+MEDIA_INPUT = [
+    "-protocol_whitelist",
+    "file",
+    "-format_whitelist",
+    "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,mp3,aac,flac,ogg",
+]
+
 
 def trim_clip_to_duration(
     input_path: str,
@@ -22,6 +30,7 @@ def trim_clip_to_duration(
         "ffprobe",
         "-v",
         "error",
+        *MEDIA_INPUT,
         "-show_entries",
         "format=duration",
         "-of",
@@ -39,36 +48,14 @@ def trim_clip_to_duration(
         os.rename(input_path, output_path)
         return True
 
+    cmd = ["ffmpeg", "-y", *MEDIA_INPUT, "-i", input_path]
     if actual_duration > target_duration:
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-i",
-            input_path,
-            "-t",
-            str(target_duration),
-            "-c",
-            "copy",
-            output_path,
-        ]
+        cmd.extend(["-t", str(target_duration), "-c", "copy"])
     else:
         pad_duration = target_duration - actual_duration
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-i",
-            input_path,
-            "-vf",
-            f"tpad=stop_mode=clone:stop_duration={pad_duration}",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "fast",
-            "-c:a",
-            "copy",
-            output_path,
-        ]
-
+        cmd.extend(["-vf", f"tpad=stop_mode=clone:stop_duration={pad_duration}"])
+        cmd.extend(["-c:v", "libx264", "-preset", "fast", "-c:a", "copy"])
+    cmd.append(output_path)
     try:
         subprocess.run(cmd, capture_output=True, timeout=120, check=True)
         return True
@@ -96,17 +83,13 @@ def concat_videos_ffmpeg(
         create_concat_file(clip_paths, concat_file)
 
     try:
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            concat_file,
-        ]
-        cmd.extend(["-c", "copy"] if keep_audio else ["-c:v", "copy", "-an"])
+        cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_file]
+        if keep_audio and all(p.endswith(".mov") for p in clip_paths):
+            # Edit masters use PCM to avoid an AAC encoder delay at every cut.
+            cmd.extend(["-c:v", "copy", "-c:a", "aac", "-b:a", "256k"])
+        else:
+            cmd.extend(["-c", "copy"] if keep_audio else ["-c:v", "copy", "-an"])
+        cmd.extend(["-map_metadata", "-1", "-map_chapters", "-1"])
         cmd.append(output_path)
         subprocess.run(cmd, capture_output=True, timeout=600, check=True)
         return True
@@ -124,26 +107,10 @@ def replace_audio(
     output_path: str,
 ) -> bool:
     """Replace video audio track with external audio and keep video duration."""
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-i",
-        video_path,
-        "-i",
-        audio_path,
-        "-c:v",
-        "copy",
-        "-filter_complex",
-        "[1:a]apad[a]",
-        "-map",
-        "0:v:0",
-        "-map",
-        "[a]",
-        "-c:a",
-        "aac",
-        "-shortest",
-        output_path,
-    ]
+    cmd = ["ffmpeg", "-y", "-i", video_path, *MEDIA_INPUT, "-i", audio_path]
+    cmd.extend(["-map_metadata", "-1", "-map_chapters", "-1", "-c:v", "copy"])
+    cmd.extend(["-filter_complex", "[1:a]apad[a]", "-map", "0:v:0", "-map", "[a]"])
+    cmd.extend(["-c:a", "aac", "-b:a", "256k", "-shortest", output_path])
 
     try:
         subprocess.run(cmd, capture_output=True, timeout=600, check=True)
@@ -166,7 +133,7 @@ def compose_audio_segments_ffmpeg(
         return False
     cmd = ["ffmpeg", "-y"]
     for path in segment_paths:
-        cmd.extend(["-i", path])
+        cmd.extend([*MEDIA_INPUT, "-i", path])
 
     filters: list[str] = []
     labels: list[str] = []

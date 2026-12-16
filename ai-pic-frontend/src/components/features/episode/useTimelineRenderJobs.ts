@@ -15,7 +15,9 @@ export function useTimelineRenderJobs({
   selectedTimelineSpec,
   renderReadiness,
   showAlert,
+  finalOnly = false,
 }: {
+  finalOnly?: boolean;
   selectedTimelineSpec: TimelineResponse | null;
   renderReadiness: TimelineRenderReadiness;
   showAlert: (options: AlertOptions) => void;
@@ -51,7 +53,15 @@ export function useTimelineRenderJobs({
     void loadRenderJobs();
   }, [loadRenderJobs]);
 
-  const latestJob = renderJobs[0] || null;
+  const isMv = selectedTimelineSpec?.spec?.source?.kind === "mv_import";
+  const latestJob = finalOnly
+    ? renderJobs.find(
+        (item) =>
+          item.timeline_id === selectedTimelineSpec?.id &&
+          item.timeline_version === selectedTimelineSpec?.version &&
+          item.render_type === "final",
+      ) || null
+    : renderJobs[0] || null;
   useEffect(() => {
     if (
       !latestJob ||
@@ -108,6 +118,13 @@ export function useTimelineRenderJobs({
             timeline_version: selectedTimelineSpec.version,
             render_type: renderType,
             preset: {
+              ...(isMv
+                ? {
+                    audio_mode: selectedTimelineSpec.spec.source?.episode_audio
+                      ? "required"
+                      : "auto",
+                  }
+                : {}),
               fps: selectedTimelineSpec.spec?.fps ?? 24,
               resolution: selectedTimelineSpec.spec?.resolution ?? "1080x1920",
             },
@@ -136,7 +153,7 @@ export function useTimelineRenderJobs({
         setBusy(false);
       }
     },
-    [loadRenderJobs, renderReadiness, selectedTimelineSpec, showAlert],
+    [loadRenderJobs, renderReadiness, selectedTimelineSpec, showAlert, isMv],
   );
 
   return {

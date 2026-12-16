@@ -9,6 +9,7 @@ from typing import Any
 
 import aiohttp
 from app.core.logging import get_logger
+from app.services.render.local_sources import local_input
 
 logger = get_logger()
 
@@ -21,6 +22,9 @@ async def download_video(
     retry_delay_seconds: float = 1.0,
 ) -> bytes:
     """Download video bytes with bounded retry for transient connection failures."""
+    local = local_input(url)
+    if local is not None:
+        return await asyncio.to_thread(local.read_bytes)
     last_error: Exception | None = None
     for attempt in range(1, retries + 1):
         try:

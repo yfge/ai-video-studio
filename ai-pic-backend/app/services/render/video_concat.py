@@ -4,6 +4,7 @@ Handles frame-level video clips concatenation with optional audio replacement.
 """
 
 import os
+import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from app.services.render.video_ffmpeg import (
     trim_clip_to_duration,
 )
 from app.services.render.video_render_normalize import (
+    audio_meets_duration,
     constrain_render_duration,
     prepare_render_clips,
     probe_render_video,
@@ -105,6 +107,7 @@ async def concat_video_clips(
             [clip.description for clip in clips],
             work_dir,
             render_spec,
+            keep_original_audio=keep_original_audio,
         )
         if prepare_error:
             return {"success": False, "error": prepare_error}
@@ -134,6 +137,10 @@ async def concat_video_clips(
             with open(audio_path, "wb") as f:
                 f.write(audio_data)
 
+            if render_spec and not audio_meets_duration(
+                probe_render_video(audio_path), render_spec
+            ):
+                return {"success": False, "error": "Missing or incomplete master audio"}
             audio_output = os.path.join(work_dir, "with_audio.mp4")
             if not replace_audio(concat_output, audio_path, audio_output):
                 return {"success": False, "error": "Audio replacement failed"}
@@ -158,6 +165,10 @@ async def concat_video_clips(
             os.replace(constrained_output, output_path)
 
             probe = probe_render_video(output_path)
+            if (audio_url or audio_segment_items) and not audio_meets_duration(
+                probe, render_spec
+            ):
+                return {"success": False, "error": "Missing rendered audio"}
             if not render_video_matches_spec(probe, render_spec):
                 return {
                     "success": False,
@@ -166,28 +177,16 @@ async def concat_video_clips(
         else:
             probe = {}
 
-        probe_cmd = [
-            "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "csv=p=0",
-            output_path,
-        ]
         try:
-            result = subprocess.run(
-                probe_cmd, capture_output=True, text=True, timeout=30
-            )
-            duration = float(result.stdout.strip())
-        except Exception:
-            duration = sum(c.target_duration_seconds for c in clips)
+            duration = (probe or probe_render_video(output_path))["duration_seconds"]
+        except (OSError, ValueError, subprocess.SubprocessError):
+            duration = None
 
         return {
             "success": True,
             "output_path": output_path,
-            "duration_seconds": duration,
+            "duration_seconds": duration
+            or sum(c.target_duration_seconds for c in clips),
             "frame_count": len(clips),
             "has_replaced_audio": bool(audio_url or audio_segment_items),
             "audio_segment_count": len(audio_segment_items),
@@ -197,8 +196,6 @@ async def concat_video_clips(
         }
 
     finally:
-        import shutil
-
         shutil.rmtree(work_dir, ignore_errors=True)
 
 

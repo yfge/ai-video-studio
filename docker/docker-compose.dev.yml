@@ -36,6 +36,7 @@ services:
     volumes:
       - ../ai-pic-backend:/app/ai-pic-backend
       - ../ai-pic-backend/uploads:/app/ai-pic-backend/uploads
+      - mv_assets_dev:/app/ai-pic-backend/mv-assets
       - ./backend-entrypoint.sh:/app/backend-entrypoint.sh:ro
     ports:
       - "8000:8000"
@@ -56,6 +57,7 @@ services:
     volumes:
       - ../ai-pic-backend:/app/ai-pic-backend
       - ../ai-pic-backend/uploads:/app/ai-pic-backend/uploads
+      - mv_assets_dev:/app/ai-pic-backend/mv-assets
     depends_on:
       - ai-video-backend
       - ai-video-redis
@@ -108,3 +110,4 @@ services:
 volumes:
   mysql_data:
   redis_data:
+  mv_assets_dev:

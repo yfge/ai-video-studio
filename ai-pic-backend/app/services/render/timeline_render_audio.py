@@ -5,15 +5,24 @@ from __future__ import annotations
 from typing import Any
 
 from app.models.timeline import Timeline
+from app.services.render.local_sources import LOCAL_PREFIXES
 from app.services.render.timeline_render_types import (
     TimelineAudioSegment,
     TimelineAudioTrack,
 )
 
 
-def resolve_timeline_audio_track(timeline: Timeline) -> TimelineAudioTrack | None:
+def resolve_timeline_audio_track(
+    timeline: Timeline, *, mode: str = "auto", strict: bool = False
+) -> TimelineAudioTrack | None:
+    if mode == "original":
+        return None
+    if mode == "mute":
+        return TimelineAudioTrack(url=None, source="mute", clip_count=0)
+    if mode not in {"auto", "required"}:
+        raise ValueError("Invalid render audio mode")
     spec = timeline.spec if isinstance(timeline.spec, dict) else {}
-    source_audio = _source_episode_audio_url(spec)
+    source_audio = _source_episode_audio_url(spec, strict=strict)
     if source_audio:
         return TimelineAudioTrack(
             url=source_audio,
@@ -30,22 +39,35 @@ def resolve_timeline_audio_track(timeline: Timeline) -> TimelineAudioTrack | Non
             clip_count=len(dialogue_clips),
             segments=tuple(segment for segment in segments if segment is not None),
         )
+    if strict and dialogue_clips:
+        missing = [
+            str(clip.get("clip_id") or clip.get("id") or "unknown")
+            for clip, segment in zip(dialogue_clips, segments, strict=True)
+            if not segment
+        ]
+        raise ValueError("Missing dialogue audio: " + ", ".join(missing))
+    if mode == "required":
+        raise ValueError("No complete audio source for this timeline")
     return None
 
 
-def _source_episode_audio_url(spec: dict[str, Any]) -> str | None:
+def _source_episode_audio_url(spec: dict[str, Any], *, strict: bool) -> str | None:
     source = spec.get("source")
     if not isinstance(source, dict):
         return None
     episode_audio = source.get("episode_audio")
     if not isinstance(episode_audio, dict):
         return None
-    return _string_value(
+    value = (
         episode_audio.get("oss_url")
         or episode_audio.get("audio_url")
         or episode_audio.get("file_url")
         or episode_audio.get("url")
     )
+    url = _string_value(value)
+    if strict and value and not url:
+        raise ValueError("Unsupported master audio source")
+    return url
 
 
 def _dialogue_clips(spec: dict[str, Any]) -> list[dict[str, Any]]:
@@ -89,7 +111,9 @@ def _clip_audio_segment(clip: dict[str, Any]) -> TimelineAudioSegment | None:
 
 
 def _string_value(value: Any) -> str | None:
-    if isinstance(value, str) and value.strip().startswith(("http://", "https://")):
+    if isinstance(value, str) and value.strip().startswith(
+        ("http://", "https://", *LOCAL_PREFIXES)
+    ):
         return value.strip()
     return None
 

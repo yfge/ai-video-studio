@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.models.timeline import MediaAsset, RenderJob, Timeline
 from app.repositories.timeline_repository import MediaAssetRepository
 from app.services.media import upload_bytes
+from app.services.render.local_sources import store_private_render
 from app.services.render.timeline_render_types import TimelineClipVideo
 from app.services.render.video_render_normalize import probe_render_video
 from app.services.timeline_clip_asset_lineage import TimelineClipAssetLineageService
@@ -26,6 +27,7 @@ async def persist_timeline_render_output(
     output_path: str,
     clips: list[TimelineClipVideo],
     user_id: int | None,
+    local_only: bool = False,
 ) -> MediaAsset:
     output_bytes = Path(output_path).read_bytes()
     sha256 = hashlib.sha256(output_bytes).hexdigest()
@@ -33,6 +35,10 @@ async def persist_timeline_render_output(
         render_probe = probe_render_video(output_path)
     except Exception:  # Output was already contract-checked by the render pipeline.
         render_probe = {}
+    if (job.preset or {}).get("audio_mode") == "original" and not render_probe.get(
+        "has_audio"
+    ):
+        raise ValueError("Missing original audio")
     duration_seconds = render_probe.get("duration_seconds") or sum(
         clip.duration_seconds for clip in clips
     )
@@ -41,26 +47,32 @@ async def persist_timeline_render_output(
         f"timeline_{timeline.id}_v{job.timeline_version}_"
         f"{job.render_type}_{job.id}.mp4"
     )
-    upload_result = await upload_bytes(
-        content=output_bytes,
-        filename=filename,
-        media_type="video",
-        prefix="timeline-renders",
-        metadata={
-            "timeline_id": timeline.id,
-            "timeline_version": job.timeline_version,
-            "render_job_id": job.id,
-            "render_type": job.render_type,
-            "clip_count": len(clips),
-            "duration_ms": duration_ms,
-            "sha256": sha256,
-        },
+    upload_result = (
+        None
+        if local_only
+        else await upload_bytes(
+            content=output_bytes,
+            filename=filename,
+            media_type="video",
+            prefix="timeline-renders",
+            metadata={
+                "timeline_id": timeline.id,
+                "timeline_version": job.timeline_version,
+                "render_job_id": job.id,
+                "render_type": job.render_type,
+                "clip_count": len(clips),
+                "duration_ms": duration_ms,
+                "sha256": sha256,
+            },
+        )
     )
 
     file_url = None
     object_key = None
     file_path = None
-    if upload_result and upload_result.get("success"):
+    if local_only:
+        file_url = store_private_render(output_bytes)
+    elif upload_result and upload_result.get("success"):
         file_url = upload_result.get("file_url")
         object_key = upload_result.get("object_key")
         os.unlink(output_path)

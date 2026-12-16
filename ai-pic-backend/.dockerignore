@@ -2,6 +2,7 @@
 __pycache__
 *.pyc
 uploads
+mv-assets
 logs
 .pytest_cache
 .ruff_cache
@@ -11,3 +12,5 @@ htmlcov
 selftest.db
 test_tmp.db
 celerybeat-schedule
+**/*.db*
+**/*.sqlite*

@@ -10,6 +10,7 @@ import type {
   TimelineResponse,
 } from "@/utils/api/types";
 import { OperatorState } from "@/components/shared";
+import MvWorkspace from "./mv/MvWorkspace";
 import { EpisodeTimelineWorkspace } from "./EpisodeTimelineWorkspace";
 import { useTimelinePipelineTracking } from "./useTimelinePipelineTracking";
 
@@ -186,30 +187,41 @@ export function WorkspaceTimelineTabContent({
   }
 
   return (
-    <EpisodeTimelineWorkspace
-      episodeId={episodeId}
-      selectedScriptId={selectedScriptId}
-      selectedTimelineSpec={selectedTimelineSpec}
-      onTimelineUpdated={onTimelineUpdated}
-      resolvedVideos={resolvedVideos}
-      resolvedVideosError={resolvedVideosError}
-      reloadResolvedVideos={reloadResolvedVideos}
-      onSelectedClipIdChange={handleSelectedClipIdChange}
-      initialSelectedClipId={initialSelectedClipId}
-      selectedAudioTimeline={selectedAudioTimeline}
-      selectedStoryboard={selectedStoryboard}
-      normalizedScenes={normalizedScenes}
-      pipelineBusy={pipelineBusy}
-      timingModel={timingModel}
-      setTimingModel={setTimingModel}
-      useDurationControl={useDurationControl}
-      setUseDurationControl={setUseDurationControl}
-      onGenerateTimelinePipeline={handleGenerateTimelinePipeline}
-      pipelineTask={pipelineTask}
-      onNavigateToTasks={handleNavigateToTasks}
-      onNavigateToScript={handleNavigateToScript}
-      onNavigateToStoryboard={handleNavigateToStoryboard}
-      onNavigateToCharacters={handleNavigateToCharacters}
-    />
+    <MvWorkspace
+      key={String(episodeId) + "-" + selectedScriptId}
+      episodeId={Number(episodeId)}
+      scriptId={selectedScriptId}
+      timeline={selectedTimelineSpec}
+      onSelect={onTimelineUpdated}
+      showAlert={({ message, variant }) =>
+        showAlert({ message, variant: variant ?? "info" })
+      }
+    >
+      <EpisodeTimelineWorkspace
+        episodeId={episodeId}
+        selectedScriptId={selectedScriptId}
+        selectedTimelineSpec={selectedTimelineSpec}
+        onTimelineUpdated={onTimelineUpdated}
+        resolvedVideos={resolvedVideos}
+        resolvedVideosError={resolvedVideosError}
+        reloadResolvedVideos={reloadResolvedVideos}
+        onSelectedClipIdChange={handleSelectedClipIdChange}
+        initialSelectedClipId={initialSelectedClipId}
+        selectedAudioTimeline={selectedAudioTimeline}
+        selectedStoryboard={selectedStoryboard}
+        normalizedScenes={normalizedScenes}
+        pipelineBusy={pipelineBusy}
+        timingModel={timingModel}
+        setTimingModel={setTimingModel}
+        useDurationControl={useDurationControl}
+        setUseDurationControl={setUseDurationControl}
+        onGenerateTimelinePipeline={handleGenerateTimelinePipeline}
+        pipelineTask={pipelineTask}
+        onNavigateToTasks={handleNavigateToTasks}
+        onNavigateToScript={handleNavigateToScript}
+        onNavigateToStoryboard={handleNavigateToStoryboard}
+        onNavigateToCharacters={handleNavigateToCharacters}
+      />
+    </MvWorkspace>
   );
 }

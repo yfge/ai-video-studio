@@ -170,7 +170,49 @@ async function generateTimelineClipKeyframes(
   );
 }
 
+export interface MvImportPayload {
+  title: string;
+  fps: number;
+  resolution: string;
+  shots: { name: string; file: File }[];
+  music?: File;
+  captions?: File;
+}
+
+async function importMv(
+  episodeId: number,
+  scriptId: number,
+  input: MvImportPayload,
+): Promise<ApiResponse<TimelineResponse>> {
+  const body = new FormData();
+  body.set("script_id", String(scriptId));
+  body.set("title", input.title.trim());
+  body.set(
+    "manifest",
+    JSON.stringify({
+      fps: input.fps,
+      resolution: input.resolution,
+      shots: input.shots.map(({ name }) => ({ name: name.trim() })),
+    }),
+  );
+  // Do not include local filenames in the multipart headers or shot metadata.
+  const attach = (field: string, file: File, stem: string) => {
+    const suffix = file.name.match(/\.[a-z0-9]{2,4}$/i)?.[0] ?? "";
+    body.append(field, file, stem + suffix.toLowerCase());
+  };
+  input.shots.forEach(({ file }, index) =>
+    attach("clips", file, `shot-${index + 1}`),
+  );
+  if (input.music) attach("music", input.music, "audio");
+  if (input.captions) attach("captions", input.captions, "lyrics");
+  return httpClient<TimelineResponse>(
+    `/api/v1/episodes/${episodeId}/timelines/import-mv`,
+    { method: "POST", body },
+  );
+}
+
 export const timelineAPI = {
+  importMv,
   listEpisodeTimelines,
   getTimeline,
   updateTimeline,

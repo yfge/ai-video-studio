@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import tempfile
+from pathlib import Path
 from typing import Any
 
 from app.core.logging import get_logger
 from app.models.timeline import RenderJob
 from app.repositories.timeline_repository import RenderJobRepository, TimelineRepository
+from app.services.render.local_sources import local_render_inputs
 from app.services.render.timeline_render_audio import resolve_timeline_audio_track
 from app.services.render.timeline_render_clips import (
     TimelineClipVideo,
@@ -86,7 +88,9 @@ class TimelineRenderService:
         self._mark_running(job, progress=10, log={"code": "resolving_clips"})
         resolved, missing = resolve_timeline_video_clips(self.db, timeline)
         subtitles = resolve_timeline_subtitle_cues(timeline)
-        audio_track = resolve_timeline_audio_track(timeline)
+        audio_track = resolve_timeline_audio_track(
+            timeline, mode=(job.preset or {}).get("audio_mode", "auto"), strict=True
+        )
         audio_segment_count = len(audio_track.segments) if audio_track else 0
         if missing:
             return self._mark_failed(
@@ -122,22 +126,30 @@ class TimelineRenderService:
             timeline.spec,
             [clip.duration_seconds for clip in resolved],
         )
-        output_path = await self._render_to_temp_file(
-            resolved,
-            subtitles,
-            audio_track,
-            render_spec=render_spec,
-        )
-
-        self._mark_running(job, progress=80, log={"code": "persisting_output"})
-        asset = await persist_timeline_render_output(
+        with local_render_inputs(
             self.db,
-            job=job,
-            timeline=timeline,
-            output_path=output_path,
-            clips=resolved,
-            user_id=user_id,
-        )
+            timeline,
+            job,
+            user_id,
+            resolved,
+            audio_track,
+        ) as local_only:
+            output_path = await self._render_to_temp_file(
+                resolved, subtitles, audio_track, render_spec=render_spec
+            )
+        try:
+            self._mark_running(job, progress=80, log={"code": "persisting_output"})
+            asset = await persist_timeline_render_output(
+                self.db,
+                job=job,
+                timeline=timeline,
+                output_path=output_path,
+                clips=resolved,
+                user_id=user_id,
+                local_only=local_only,
+            )
+        finally:
+            Path(output_path).unlink(missing_ok=True)
 
         job.status = "succeeded"
         job.progress = 100
@@ -147,7 +159,7 @@ class TimelineRenderService:
             "clip_count": len(resolved),
             "subtitle_count": len(subtitles),
             "audio_source": audio_track.source if audio_track else None,
-            "has_replaced_audio": audio_track is not None,
+            "has_replaced_audio": bool(audio_track and audio_track.source != "mute"),
             "audio_segment_count": audio_segment_count,
             "output_asset_id": asset.id,
             "output_url": asset.file_url or asset.file_path,
@@ -168,39 +180,43 @@ class TimelineRenderService:
     ) -> str:
         with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
             output_path = tmp.name
-        result = await concat_video_clips(
-            clips=[
-                VideoClip(
-                    url=clip.url,
-                    target_duration_seconds=clip.duration_seconds,
-                    frame_number=index + 1,
-                    description=clip.clip_id,
-                )
-                for index, clip in enumerate(clips)
-            ],
-            output_path=output_path,
-            audio_url=audio_track.url if audio_track else None,
-            audio_segments=[
-                VideoAudioSegment(
-                    url=segment.url,
-                    start_seconds=segment.start_ms / 1000,
-                    end_seconds=segment.end_ms / 1000,
-                )
-                for segment in (audio_track.segments if audio_track else ())
-            ],
-            keep_original_audio=audio_track is None,
-            subtitles=[
-                VideoSubtitleCue(
-                    text=cue.text,
-                    start_seconds=cue.start_ms / 1000,
-                    end_seconds=cue.end_ms / 1000,
-                )
-                for cue in subtitles
-            ],
-            render_spec=render_spec,
-        )
-        if not result.get("success"):
-            raise RuntimeError(str(result.get("error") or "timeline render failed"))
+        try:
+            result = await concat_video_clips(
+                clips=[
+                    VideoClip(
+                        url=clip.url,
+                        target_duration_seconds=clip.duration_seconds,
+                        frame_number=index + 1,
+                        description=clip.clip_id,
+                    )
+                    for index, clip in enumerate(clips)
+                ],
+                output_path=output_path,
+                audio_url=audio_track.url if audio_track else None,
+                audio_segments=[
+                    VideoAudioSegment(
+                        url=segment.url,
+                        start_seconds=segment.start_ms / 1000,
+                        end_seconds=segment.end_ms / 1000,
+                    )
+                    for segment in (audio_track.segments if audio_track else ())
+                ],
+                keep_original_audio=audio_track is None,
+                subtitles=[
+                    VideoSubtitleCue(
+                        text=cue.text,
+                        start_seconds=cue.start_ms / 1000,
+                        end_seconds=cue.end_ms / 1000,
+                    )
+                    for cue in subtitles
+                ],
+                render_spec=render_spec,
+            )
+            if not result.get("success"):
+                raise RuntimeError(str(result.get("error") or "timeline render failed"))
+        except BaseException:
+            Path(output_path).unlink(missing_ok=True)
+            raise
         return output_path
 
     def _mark_running(
