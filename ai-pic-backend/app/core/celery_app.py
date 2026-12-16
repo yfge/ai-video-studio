@@ -78,6 +78,7 @@ celery_app.conf.update(
 for _task_module in (
     "app.services.task_worker",
     "app.services.task_worker_scene_grid",
+    "app.services.task_worker_mv",
     "app.services.task_worker_single_video",
     "app.services.task_worker_script_quality",
     "app.services.task_worker_storyboard_media",

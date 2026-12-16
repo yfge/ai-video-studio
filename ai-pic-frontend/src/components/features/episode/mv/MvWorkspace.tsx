@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { TimelineResponse } from "@/utils/api/types";
 import { timelineAPI } from "@/utils/api/endpoints";
+import MvCreate from "./MvCreate";
 import MvImport from "./MvImport";
 import MvReview from "./MvReview";
 import { mediaPath, mvClips } from "./mvMedia";
@@ -81,7 +82,7 @@ export default function MvWorkspace({
   }
   return (
     <div className="mv-workspace" data-review={reviewing}>
-      <div className="mv-toolbar">
+      <div className="mv-toolbar flex-wrap">
         {reviewing && choices.length <= 1 && (
           <span className="mv-crumb">剧集 #{episodeId}　/　时间轴</span>
         )}
@@ -109,6 +110,15 @@ export default function MvWorkspace({
           >
             {reviewing ? "打开时间轴编辑器" : "返回 MV 审片"}
           </button>
+        )}
+        {onSelect && (
+          <MvCreate
+            key={episodeId + "-" + scriptId}
+            episodeId={episodeId}
+            scriptId={scriptId}
+            selectedId={timeline?.id}
+            onSelect={select}
+          />
         )}
         {onSelect && (
           <MvImport

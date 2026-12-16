@@ -1,5 +1,7 @@
 "use client";
 
+import { useMvReference } from "@/components/shared/MvReferenceImage";
+import { mvProductionAPI } from "@/utils/api/endpoints";
 import type { VirtualIP, VirtualIPImage } from "@/utils/api/types";
 import { ImagePreviewCard, OperatorState } from "@/components/shared";
 import { resolveImageUrl } from "@/hooks/useVirtualIPImages";
@@ -12,6 +14,24 @@ interface ImageGridProps {
   onImg2Img: (image: VirtualIPImage) => void;
   onDelete: (imageId: number) => void;
   onSetDefault: (imageId: number) => void;
+}
+
+function GridPreview({
+  source,
+  ...props
+}: React.ComponentProps<typeof ImagePreviewCard> & { source: string }) {
+  const path = mvProductionAPI.isReference(source) ? source : null;
+  const { url } = useMvReference(path);
+  if (!path) return <ImagePreviewCard {...props} />;
+  // Use the card's built-in zoom for protected images so previews share the blob.
+  return (
+    <ImagePreviewCard
+      {...props}
+      src={url || ""}
+      fallbackSrc={undefined}
+      onPreview={undefined}
+    />
+  );
 }
 
 export function ImageGrid({
@@ -46,7 +66,8 @@ export function ImageGrid({
             key={image.id}
             className="overflow-hidden rounded-lg border border-gray-200 bg-white"
           >
-            <ImagePreviewCard
+            <GridPreview
+              source={image.oss_url || image.file_path}
               src={primarySrc}
               fallbackSrc={fallbackSrc}
               alt={`${virtualIP.name} - ${getCategoryLabel(image.category)}`}

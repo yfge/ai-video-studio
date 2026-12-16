@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     image_gen_profiles,
     migrations,
     mv_import,
+    mv_productions,
     novel_length_profiles,
     production_canvas,
     production_canvas_collaboration,
@@ -58,6 +59,7 @@ api_router.include_router(
 )
 api_router.include_router(timelines.router, tags=["timelines"])
 api_router.include_router(mv_import.router, tags=["timelines"])
+api_router.include_router(mv_productions.router, tags=["timelines"])
 api_router.include_router(timeline_keyframes.router, tags=["timelines"])
 api_router.include_router(timeline_clip_tasks.router, tags=["timelines"])
 api_router.include_router(timeline_resolved_videos.router, tags=["timelines"])

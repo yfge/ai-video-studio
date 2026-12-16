@@ -1,0 +1,11 @@
+# Added by start_mv.command --local-music after selecting Apple Silicon inference.
+services:
+  ai-video-celery-worker:
+    environment:
+      MV_LOCAL_MUSIC_DIR: /run/mv_music
+    volumes:
+      - type: bind
+        source: ${MV_WORK_DIR:-../..}/v2/local-music
+        target: /run/mv_music
+        read_only: true
+        bind: { create_host_path: false }

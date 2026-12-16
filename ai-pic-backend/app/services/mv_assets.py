@@ -1,4 +1,4 @@
-"""Private, local-only media for imported timeline cuts and their renders."""
+"""Private, local-only media for imported and generated MV cuts and renders."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 PREFIX = "/api/v1/mv-assets/"
 _TYPES = {
+    ".png": ("image", "image/png", "png_pipe"),
     ".mp4": ("video", "video/mp4", "mov"),
     ".mov": ("video", "video/quicktime", "mov"),
     ".m4v": ("video", "video/mp4", "mov"),
@@ -65,11 +66,29 @@ def owned_file(
     asset = MediaAssetRepository(db).find_by_location(asset_type=kind, file_url=url)
     if asset is None or asset.created_by != user_id:
         raise HTTPException(404, "Media not found")
+    # A timeline edit can describe an arbitrary URL. Only private ingestion
+    # and output records may authorize reads, even after a soft deletion.
+    rendered = path.parent.name == "renders"
+    if rendered and not (
+        asset.origin == "rendered" and (asset.extra_metadata or {}).get("render_job_id")
+    ):
+        raise HTTPException(404, "Media not found")
+    if not rendered and asset.origin not in {"upload", "generated"}:
+        raise HTTPException(404, "Media not found")
+    if kind == "image" and asset.origin != "generated":
+        raise HTTPException(404, "Media not found")
     if poster:
-        if kind != "video" or asset.origin != "upload" or path.parent.name == "renders":
+        if kind != "video" or rendered:
             raise HTTPException(404, "Media not found")
         return private_poster(path, asset.duration_ms), "image/jpeg"
     return path, mime
+
+
+def media_properties(path: Path) -> tuple[str, int | None]:
+    kind, mime, demuxer = _TYPES[path.suffix]
+    if kind in {"image", "subtitle"}:
+        return mime, None
+    return mime, _duration_ms(path, kind, demuxer)
 
 
 def _duration_ms(path: Path, kind: str, demuxer: str) -> int:
@@ -124,7 +143,6 @@ def store_upload(
     suffix = Path(upload.filename or "").suffix.lower()
     if suffix not in _TYPES or _TYPES[suffix][0] != kind:
         raise HTTPException(422, f"Unsupported {kind} file")
-    _, mime, demuxer = _TYPES[suffix]
     path = directory / (uuid4().hex + suffix)
     remaining = (2 if kind == "subtitle" else 512) * 1024 * 1024
     with path.open("xb") as dest:
@@ -133,7 +151,7 @@ def store_upload(
             if remaining < 0:
                 raise HTTPException(413, "Media file too large")
             dest.write(data)
-    duration = None if kind == "subtitle" else _duration_ms(path, kind, demuxer)
+    mime, duration = media_properties(path)
     asset = MediaAssetRepository(db).create(
         asset_type=kind,
         origin="upload",

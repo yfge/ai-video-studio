@@ -1,0 +1,180 @@
+# The launcher passes --env-file outside the build context. All volumes and
+# networks belong to the new project, including on a machine running v1.
+name: aivideo-mv-v2
+
+x-server-env: &server-env
+  DATABASE_URL: mysql+pymysql://mvstudio:${MV_MYSQL_PASSWORD:?}@ai-video-mysql:3306/ai_video_studio?charset=utf8mb4
+  REDIS_URL: redis://:${MV_REDIS_PASSWORD:?}@ai-video-redis:6379/0
+  SECRET_KEY: ${MV_JWT_SECRET:?}
+  STUDIO_PORT: "41837"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "180"
+  ALLOWED_HOSTS: '["127.0.0.1","localhost","ai-video-backend","http://127.0.0.1:41837"]'
+  INTERNAL_BACKEND_URL: http://ai-video-backend:8000
+  UPLOAD_DIR: /app/ai-pic-backend/uploads
+  UVICORN_WORKERS: "1"
+  UVICORN_RELOAD: "0"
+  CELERY_TASK_ALWAYS_EAGER: "false"
+  AI_FORCE_MOCK: "false"
+  LOG_LEVEL: WARNING
+  ENABLE_FILE_LOGGING: "false"
+  ENABLE_JSONL_LOGGING: "false"
+
+services:
+  ai-video-mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ai_video_studio
+      MYSQL_USER: mvstudio
+      MYSQL_PASSWORD: ${MV_MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MV_MYSQL_ROOT_PASSWORD:?}
+    command:
+      [
+        "mysqld",
+        "--character-set-server=utf8mb4",
+        "--collation-server=utf8mb4_unicode_ci",
+      ]
+    volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--silent"]
+      interval: 4s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+
+  ai-video-redis:
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${MV_REDIS_PASSWORD:?}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        exec redis-server - <<EOF
+        requirepass $$REDISCLI_AUTH
+        appendonly yes
+        EOF
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  ai-video-backend:
+    image: &backend-image aivideo-mv-v2-backend:local
+    pull_policy: never
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend.prod
+    environment: *server-env
+    depends_on:
+      ai-video-mysql: { condition: service_healthy }
+      ai-video-redis: { condition: service_healthy }
+    volumes:
+      - uploads_data:/app/ai-pic-backend/uploads
+      - mv_assets_data:/app/ai-pic-backend/mv-assets
+      - type: bind
+        source: ${MV_WORK_DIR:-../..}/login.txt
+        target: /run/secrets/mv_login
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${MV_WORK_DIR:-../..}/v2/draft.json
+        target: /run/secrets/mv_draft
+        read_only: true
+        bind: { create_host_path: false }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3).read()",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  ai-video-celery-worker:
+    image: *backend-image
+    pull_policy: never
+    environment:
+      <<: *server-env
+      CODEX_AUTH_PATH: /run/secrets/codex_auth
+      MV_SUBSCRIPTION_FILE: /run/secrets/mv_subscription
+    command:
+      [celery, -A, app.core.celery_app.celery_app, worker, -l, warning, -c, "2"]
+    networks: [default, worker_egress]
+    stop_grace_period: 5m
+    volumes:
+      - uploads_data:/app/ai-pic-backend/uploads
+      - mv_assets_data:/app/ai-pic-backend/mv-assets
+      - type: bind
+        source: ${HOME:?}/.codex/auth.json
+        target: /run/secrets/codex_auth
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${MV_WORK_DIR:-../..}/.private/mv-subscription
+        target: /run/secrets/mv_subscription
+        read_only: true
+        bind: { create_host_path: false }
+    depends_on:
+      ai-video-backend: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "celery -A app.core.celery_app.celery_app inspect ping --timeout=5 --destination=celery@$$HOSTNAME | grep -q pong",
+        ]
+      interval: 30s
+      timeout: 20s
+      start_period: 30s
+      retries: 5
+
+  ai-video-frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend.prod
+    environment: { NEXT_TELEMETRY_DISABLED: "1" }
+    depends_on:
+      ai-video-backend: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  ai-video-nginx:
+    image: nginx:stable-alpine
+    depends_on:
+      ai-video-frontend: { condition: service_healthy }
+      ai-video-backend: { condition: service_healthy }
+    ports: ["127.0.0.1:41837:8080"]
+    networks: [default, gateway]
+    volumes:
+      - ./nginx.prod.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test:
+        ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/login"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+networks:
+  default: { internal: true }
+  worker_egress: {}
+  gateway: {}
+
+volumes:
+  mysql_data: {}
+  redis_data: {}
+  uploads_data: {}
+  mv_assets_data: {}

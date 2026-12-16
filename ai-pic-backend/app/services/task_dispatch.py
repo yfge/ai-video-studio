@@ -16,6 +16,16 @@ def dispatch_celery_task(task: Task, user_id: int) -> bool:
         except Exception:
             params = {}
 
+    if (
+        task.task_type == TaskType.TIMELINE_PIPELINE
+        and isinstance(params, dict)
+        and params.get("kind") == "mv_production"
+    ):
+        from app.services.task_worker_mv import generate_mv_task
+
+        generate_mv_task.delay(task.id, user_id)
+        return True
+
     from app.services.task_worker import (
         episode_generate_task,
         script_audio_timeline_generate_task,

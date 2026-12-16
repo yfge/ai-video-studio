@@ -17,6 +17,7 @@ def build_grid_storyboard_sheet_prompt(
     panels: Sequence[Mapping[str, Any]],
     *,
     style: str | None = None,
+    landscape: bool = False,
 ) -> str:
     """Compose a prompt for one generated storyboard sheet image."""
 
@@ -27,7 +28,11 @@ def build_grid_storyboard_sheet_prompt(
     lines = [
         (
             f"Create a {layout.panel_count}-panel {layout.label} storyboard sheet "
-            "for a vertical short-drama sequence."
+            + (
+                "for a widescreen 16:9 music video."
+                if landscape
+                else "for a vertical short-drama sequence."
+            )
         ),
         "Arrange panels left-to-right, top-to-bottom with clean gutters and stable character continuity.",
     ]

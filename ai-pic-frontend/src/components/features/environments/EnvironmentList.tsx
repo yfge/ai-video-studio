@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import MvReferenceImage from "@/components/shared/MvReferenceImage";
 import {
   OperatorPanel,
   OperatorPagination,
@@ -71,7 +71,7 @@ export function EnvironmentList({
               >
                 {env.reference_images?.[0] && (
                   <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-100">
-                    <Image
+                    <MvReferenceImage
                       unoptimized
                       fill
                       src={env.reference_images[0]}

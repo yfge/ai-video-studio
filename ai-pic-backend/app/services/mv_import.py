@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
@@ -19,6 +20,7 @@ from app.services.timeline_spec_api_guard import validate_persisted_timeline_spe
 from fastapi import HTTPException, UploadFile
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 
 class Shot(BaseModel, extra="forbid", strict=True):
@@ -144,7 +146,16 @@ def _spec(timeline: Timeline, manifest: Manifest, videos, audio, subtitles) -> d
     }
 
 
-def _persist(db, script, title, user_id, folder, config, clips, music, captions):
+def owned_script(db: Session, episode_id: int, script_id: int, user_id: int):
+    script = ScriptRepository(db).get_with_relations(
+        script_id=script_id, user_id=user_id
+    )
+    if script is None or script.episode_id != episode_id:
+        raise HTTPException(404, "Episode script not found")
+    return script
+
+
+def new_draft(db: Session, script, title: str, user_id: int) -> Timeline:
     timeline = TimelineRepository(db).create(
         episode_id=script.episode_id,
         episode_business_id=script.episode.business_id,
@@ -159,6 +170,40 @@ def _persist(db, script, title, user_id, folder, config, clips, music, captions)
         updated_by=user_id,
     )
     db.flush()
+    return timeline
+
+
+def finish_cut(
+    db: Session,
+    timeline: Timeline,
+    config: Manifest,
+    videos: list[MediaAsset],
+    audio: MediaAsset | None,
+    srt: MediaAsset | None = None,
+    *,
+    task_id: int | None = None,
+    reference: MediaAsset | None = None,
+    enrich: Callable[[Timeline], None] | None = None,
+) -> Timeline:
+    user_id = timeline.created_by
+    spec = _spec(timeline, config, videos, audio, srt)
+    if reference is not None:
+        spec["source"].update(mv_task_id=task_id, reference_image=_ref(reference))
+    timeline.spec = spec
+    if enrich is not None:
+        enrich(timeline)
+        flag_modified(timeline, "spec")
+    validate_persisted_timeline_spec_or_400(timeline)
+    TimelineClipAssetLineageService(db).sync_timeline_assets(timeline, user_id=user_id)
+    TimelineRevisionService(db).ensure_revision(
+        timeline, reason="mv_import", user_id=user_id
+    )
+    db.flush()
+    return timeline
+
+
+def _persist(db, script, title, user_id, folder, config, clips, music, captions):
+    timeline = new_draft(db, script, title, user_id)
     videos = [
         store_upload(db, folder, file, "video", timeline.id, user_id) for file in clips
     ]
@@ -166,13 +211,7 @@ def _persist(db, script, title, user_id, folder, config, clips, music, captions)
     srt = captions and store_upload(
         db, folder, captions, "subtitle", timeline.id, user_id
     )
-    timeline.spec = _spec(timeline, config, videos, audio, srt)
-    validate_persisted_timeline_spec_or_400(timeline)
-    TimelineClipAssetLineageService(db).sync_timeline_assets(timeline, user_id=user_id)
-    TimelineRevisionService(db).ensure_revision(
-        timeline, reason="mv_import", user_id=user_id
-    )
-    db.flush()
+    finish_cut(db, timeline, config, videos, audio, srt)
     return timeline_response(timeline)
 
 
@@ -188,11 +227,7 @@ def import_mv(
     captions: UploadFile | None,
     manifest: str,
 ) -> TimelineResponse:
-    script = ScriptRepository(db).get_with_relations(
-        script_id=script_id, user_id=user_id
-    )
-    if script is None or script.episode_id != episode_id:
-        raise HTTPException(404, "Episode script not found")
+    script = owned_script(db, episode_id, script_id, user_id)
     if not title.strip() or not 1 <= len(clips) <= 500:
         raise HTTPException(422, "Expected a title and 1 to 500 clips")
     files = [*clips, music, captions]

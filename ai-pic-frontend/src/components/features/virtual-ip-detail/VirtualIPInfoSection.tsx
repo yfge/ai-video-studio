@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import MvReferenceImage from "@/components/shared/MvReferenceImage";
 import { CollapsibleText } from "@/components/ui";
 import type { VirtualIP } from "@/utils/api/types";
 import type { EditFormState } from "@/hooks/useVirtualIPDetail";
@@ -31,7 +31,7 @@ export function VirtualIPInfoSection({
       <div className="flex flex-col items-start gap-5 sm:flex-row">
         <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50">
           {virtualIP.default_avatar_url ? (
-            <Image
+            <MvReferenceImage
               src={virtualIP.default_avatar_url}
               alt={virtualIP.name}
               width={96}

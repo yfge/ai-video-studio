@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import MvReferenceImage from "@/components/shared/MvReferenceImage";
 import Link from "next/link";
 import { useState } from "react";
 import type { VirtualIP } from "@/utils/api/types";
@@ -25,7 +25,7 @@ export function CharacterPortrait({ ip }: { ip: VirtualIP }) {
       }`}
     >
       {url && url !== broken ? (
-        <Image
+        <MvReferenceImage
           src={url}
           alt=""
           unoptimized
