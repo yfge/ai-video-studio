@@ -58,6 +58,16 @@ check_mv_docker() {
   fi
 }
 
+show_mv_project() {
+  local url="$1"
+  [[ "$url" == http://127.0.0.1:41837/login\?next=* ]] || return 1
+  printf '%s\n' '第二版工作室已启动，可在 http://127.0.0.1:41837/ 查看进度。'
+  if [[ "$(uname -s)" == Darwin ]]; then
+    /usr/bin/open -a TextEdit "$MV_WORK_DIR/login.txt" || true
+    /usr/bin/open "$url" || true
+  fi
+}
+
 launch_mv_project() {
   local url
   printf '%s\n' '正在构建应用镜像。首次构建需要下载依赖。'
@@ -65,14 +75,21 @@ launch_mv_project() {
   printf '%s\n' '正在等待 MySQL、Redis、API、生成任务服务及工作室页面就绪。'
   run_mv_compose up -d --no-build --wait --wait-timeout 420
   printf '%s\n' '正在通过工作室后端启动第二版项目。'
-  url=$(run_mv_compose exec -T ai-video-backend python -m app.mv_launch 2>/dev/null | tail -n 1) ||
-    fail_mv '后端未能确认任务状态。请先访问 http://127.0.0.1:41837/ 检查项目。'
-  [[ "$url" == http://127.0.0.1:41837/* ]] ||
-    fail_mv '后端未返回本机地址。请访问 http://127.0.0.1:41837/ 检查项目。'
-  printf '%s\n' '第二版工作室已启动，可在 http://127.0.0.1:41837/ 查看进度。'
-  if [[ "$(uname -s)" == Darwin ]]; then
-    /usr/bin/open -a TextEdit "$MV_WORK_DIR/login.txt"
-    /usr/bin/open "$url"
+  if [[ "$test_music" == 1 ]]; then
+    printf '%s\n' '正在等待工作室交付。请保留此窗口，关闭后可用同一启动器重新查看任务。'
+    if ! run_mv_compose exec -T ai-video-backend python -m app.mv_launch --deliver 2>/dev/null |
+        while IFS= read -r url; do
+          if [[ "$url" == http://127.0.0.1:41837/login\?next=* ]]; then show_mv_project "$url"; fi
+        done; then
+      fail_mv '未能确认成片交付，请查看时间轴任务状态。'
+    fi
+    [[ -s "$result_dir/status.json" ]] || fail_mv '未收到交付记录。'
+    printf '工作室已校验成片并保存至 %s\n' "$result_dir"
+    if [[ "$(uname -s)" == Darwin ]]; then /usr/bin/open "$result_dir" || true; fi
+  else
+    url=$(run_mv_compose exec -T ai-video-backend python -m app.mv_launch 2>/dev/null | tail -n 1) ||
+      fail_mv '后端未能确认任务状态。请先访问 http://127.0.0.1:41837/ 检查项目。'
+    show_mv_project "$url" || fail_mv '后端未返回本机地址。'
   fi
 }
 
@@ -126,6 +143,11 @@ if [[ "$mode" == --check ]]; then
   exit 0
 fi
 check_mv_docker
+if [[ "$test_music" == 1 ]]; then
+  result_dir="$MV_WORK_DIR/v2/result"
+  [[ ! -L "$result_dir" ]] || fail_mv '交付目录不能是符号链接。'
+  mkdir -p -m 700 "$result_dir"
+fi
 if [[ "$local_music" == 1 ]]; then
   run_mv_music
 fi

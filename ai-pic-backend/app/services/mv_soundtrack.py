@@ -1,5 +1,6 @@
 """Use only the explicit music source selected by the local operator."""
 
+import asyncio
 import hashlib
 import os
 from pathlib import Path
@@ -15,6 +16,18 @@ class _SongProvider(MinimaxVoiceProvider):
 
     def __init__(self, client: MinimaxClient):
         self.client = client
+
+    async def request_song(self, **options):
+        # A DNS failure on connect precedes the POST. Never retry a response,
+        # a read timeout or a failure after the provider may have seen the body.
+        for delay in (1, 3):
+            try:
+                return await self.generate_music(**options)
+            except httpx.ConnectError as exc:
+                if not dns_failure(exc):
+                    raise
+                await asyncio.sleep(delay)
+        return await self.generate_music(**options)
 
 
 def subscription():
@@ -57,7 +70,7 @@ async def compose(key, lyrics, prompt):
         api_key=key, base_url="https://api.minimax.cn/v1", timeout=420
     )
     try:
-        result = await _SongProvider(client).generate_music(
+        result = await _SongProvider(client).request_song(
             model="music-3.0",
             prompt=prompt,
             lyrics=lyrics,
