@@ -9,7 +9,8 @@ import anyio
 from app.models.task import TaskStatus
 from app.repositories.mv_task_repository import MVTaskRepository
 from app.repositories.user_repository import UserRepository
-from app.services import mv_direction, mv_soundtrack
+from app.services import mv_direction, mv_music_access, mv_soundtrack
+from app.services.mv_assets import private_file
 from app.services.mv_cast import bind_cast, register_art
 from app.services.mv_generated_assets import create_cut, save_generated
 from app.services.mv_production import KIND, owned_script, params
@@ -91,6 +92,11 @@ class Production:
         s = self.s
         if "audio_id" not in s:
             local = mv_soundtrack.using_mlx()
+            trial = None
+            if mv_music_access.separate_music():
+                if local:
+                    raise MVError("请只选择一种音乐来源。")
+                key, trial = mv_music_access.music_credential()
             if not local:
                 s["unconfirmed"] = "music"
             self.save(
@@ -105,6 +111,10 @@ class Production:
                 self.save("音乐生成中断")
                 raise
             audio = save_generated(self.db, **self.scope, kind="audio", data=music)
+            if trial:
+                mv_music_access.promote_after_decode(
+                    trial, key, private_file(audio.file_url), audio.duration_ms
+                )
             if local:
                 audio.extra_metadata = {
                     **audio.extra_metadata,
@@ -172,6 +182,8 @@ class Production:
             return
         if s.get("unconfirmed"):
             raise MVError("上次提交未收到确认，请检查服务商记录。")
+        if mv_music_access.separate_music():
+            await self.song(None)
         # A locked shot list permits pre-production without a soundtrack.
         if s.get("direction"):
             await self.artwork(len(s["plan"]["shots"]))

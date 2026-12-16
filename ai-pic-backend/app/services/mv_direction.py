@@ -15,6 +15,7 @@ from app.services.mv_direction_plan import (
     direction_schema,
     parse_plan,
 )
+from app.services.mv_music_access import dns_failure
 from app.services.providers import codex_provider
 from app.services.providers.base import ProviderConfig
 from app.services.providers.codex_provider import (
@@ -37,6 +38,8 @@ codex_provider.logger.addFilter(_public_request)
 
 
 class _InlineCodex(CodexProvider):
+    failed_dns = False
+
     async def _post_raw(self, client, payload):
         # Never let server error text trigger Codex's remote URL /files fallback.
         # MV references are always inlined. Preserve the native 401 login recovery.
@@ -44,7 +47,8 @@ class _InlineCodex(CodexProvider):
             return await super()._post_raw(client, payload)
         except _CodexUnauthorized:
             raise
-        except Exception:
+        except Exception as exc:
+            self.failed_dns = dns_failure(exc)
             raise RuntimeError("Codex 请求失败") from None
 
 
@@ -68,6 +72,12 @@ async def _codex(stage: str):
         )
         try:
             yield provider
+        except DirectionError:
+            if provider.failed_dns:
+                raise DirectionError(
+                    "无法解析 chatgpt.com，Codex 请求未送达，尚未校验登录。"
+                ) from None
+            raise
         finally:
             # BaseProvider has no close method. Do not initialize a new client here.
             if provider._client is not None:

@@ -9,8 +9,8 @@ export const secondary =
 export function CostNotice() {
   return (
     <p className="rounded-lg border border-[#fcd89e24] bg-[#ffbc570a] px-3 py-2 text-xs leading-5 text-[#efd4aa]">
-      生成或重试可能消耗订阅额度或积分。M Plan 已停用音乐模型。请配置本机 Music
-      3 或已有音乐权限。工作室不会自动切换到按量付费的 Key。
+      生成或重试可能消耗订阅额度或积分。M Plan
+      已停用音乐模型。启用独立音乐密钥时，生成歌曲可能按量计费，工作室不会自动切换密钥。
     </p>
   );
 }

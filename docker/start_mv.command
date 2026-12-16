@@ -45,12 +45,17 @@ check_mv_inputs() {
 }
 
 check_mv_docker() {
-  local endpoint
+  local endpoint diagnostic
   endpoint=$(docker context inspect --format '{{(index .Endpoints "docker").Host}}' 2>/dev/null) ||
     fail_mv '无法确认 Docker 上下文，请检查 Docker Desktop。'
   [[ "$endpoint" == unix:///* && "${DOCKER_HOST:-$endpoint}" == unix:///* ]] ||
     fail_mv '请使用本机 Docker Desktop 上下文。'
-  docker info >/dev/null 2>&1 || fail_mv '无法连接本机 Docker。请启动 Docker Desktop，待其就绪后重试。'
+  if ! diagnostic=$(docker info --format '{{.ServerVersion}}' 2>&1); then
+    case "$diagnostic" in
+      *"permission denied"*|*"operation not permitted"*) fail_mv '当前进程无权访问本机 Docker 套接字，无法启动服务。' ;;
+      *) fail_mv '无法连接本机 Docker，请检查 Docker Desktop 与当前上下文。' ;;
+    esac
+  fi
 }
 
 launch_mv_project() {
@@ -73,6 +78,7 @@ launch_mv_project() {
 
 mode=
 local_music=0
+test_music=0
 music_provider=../ai-pic-backend/app/services/providers/minimax_provider/music_mlx.py
 compose_files=(-f docker-compose.mv-generation.yml)
 for arg in "$@"; do
@@ -81,11 +87,15 @@ for arg in "$@"; do
       [[ -z "$mode" ]] || fail_mv '启动、检查、停止只能选一项。'
       mode=$arg ;;
     --local-music) local_music=1 ;;
-    *) fail_mv '可选参数为 --start、--check、--stop，可加 --local-music。' ;;
+    --test-music) test_music=1 ;;
+    *) fail_mv '可选参数为 --start、--check、--stop，可加 --local-music 或 --test-music。' ;;
   esac
 done
 if [[ "$local_music" == 1 ]]; then
+  [[ "$test_music" == 0 ]] || fail_mv '请只选择一种音乐来源。'
   compose_files+=(-f docker-compose.mv-local-music.yml)
+elif [[ "$test_music" == 1 ]]; then
+  compose_files+=(-f docker-compose.mv-music-test.yml)
 fi
 
 unset CDPATH
@@ -104,6 +114,10 @@ if [[ "$mode" == --stop ]]; then
 fi
 
 check_mv_inputs
+if [[ "$test_music" == 1 ]]; then
+  credential_dir="$MV_WORK_DIR/.private/music-test"
+  [[ -s "$credential_dir/candidate" || -s "$credential_dir/music-key" ]] || fail_mv '缺少待验证或已验证的独立音乐凭据。'
+fi
 if [[ "$local_music" == 1 ]]; then
   check_mv_music
 fi

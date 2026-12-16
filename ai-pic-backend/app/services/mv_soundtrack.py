@@ -1,4 +1,4 @@
-"""Music generation on a verified subscription. No metered-key fallback."""
+"""Use only the explicit music source selected by the local operator."""
 
 import hashlib
 import os
@@ -6,22 +6,15 @@ from pathlib import Path
 
 import httpx
 from app.services.minimax_client import MinimaxAPIError, MinimaxClient
+from app.services.mv_music_access import MusicError, MusicUnknown, dns_failure
 from app.services.voice_service import MinimaxVoiceProvider
 
 
-class _SubscriptionMusic(MinimaxVoiceProvider):
+class _SongProvider(MinimaxVoiceProvider):
     """Use the existing music endpoint without loading the server-wide voice catalog."""
 
     def __init__(self, client: MinimaxClient):
         self.client = client
-
-
-class MusicError(RuntimeError):
-    """Safe status text only."""
-
-
-class MusicUnknown(MusicError):
-    """Transport loss after a possible billable submission."""
 
 
 def subscription():
@@ -64,7 +57,7 @@ async def compose(key, lyrics, prompt):
         api_key=key, base_url="https://api.minimax.cn/v1", timeout=420
     )
     try:
-        result = await _SubscriptionMusic(client).generate_music(
+        result = await _SongProvider(client).generate_music(
             model="music-3.0",
             prompt=prompt,
             lyrics=lyrics,
@@ -79,6 +72,12 @@ async def compose(key, lyrics, prompt):
         if not audio or result["status"] not in (None, 2):
             raise MusicUnknown("未收到完整歌曲，请核对生成记录。")
         return audio
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        if dns_failure(exc):
+            raise MusicError(
+                "无法解析 api.minimax.cn，音乐请求未送达，尚未校验密钥。"
+            ) from None
+        raise MusicError("无法连接 MiniMax，音乐请求未送达，尚未校验密钥。") from None
     except (MinimaxAPIError, httpx.HTTPStatusError) as exc:
         code = (
             exc.status_code
@@ -88,7 +87,7 @@ async def compose(key, lyrics, prompt):
         if code is None or (isinstance(exc, httpx.HTTPStatusError) and code >= 500):
             raise MusicUnknown("歌曲请求结果未知，请先核对 MiniMax 记录。") from None
         raise MusicError(
-            f"音乐接口拒绝生成（{code}）。请核对 Music 3.0 历史权限，未切换付费密钥。"
+            f"音乐接口拒绝生成（{code}）。请核对音乐密钥、余额及 Music 3.0 历史权限。"
         ) from None
     except MusicError:
         raise

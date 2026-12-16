@@ -8,6 +8,7 @@ from pathlib import Path
 
 import aiohttp
 from app.services.minimax_client import MinimaxClient
+from app.services.mv_music_access import dns_failure
 from yarl import URL
 
 from .h3_media import H3Error, build_payload, media_url, save_video
@@ -88,6 +89,12 @@ class H3Provider:
                 return data
         except H3Error:
             raise
+        except aiohttp.ClientConnectorError as exc:
+            if dns_failure(exc.os_error) or dns_failure(exc):
+                raise H3Error(
+                    "无法解析 api.minimax.cn，请求未送达 MiniMax，尚未校验密钥。"
+                ) from None
+            raise H3Error("未能建立 MiniMax 连接，请检查网络。") from None
         except Exception:
             if payload is not None:
                 raise H3Unknown(

@@ -1,0 +1,11 @@
+# Opt-in only. The worker promotes the pending file after decoding the actual song.
+services:
+  ai-video-celery-worker:
+    environment:
+      MV_MUSIC_CREDENTIAL_DIR: /run/mv_music_credentials
+    volumes:
+      - type: bind
+        source: ${MV_WORK_DIR:-../..}/.private/music-test
+        target: /run/mv_music_credentials
+        read_only: false
+        bind: { create_host_path: false }

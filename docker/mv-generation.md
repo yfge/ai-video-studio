@@ -13,8 +13,9 @@
 
 ## 启动与恢复
 
-在仓库根运行 `./docker/start_mv.command --check` 检查本机配置。检查不会验证账户、下载模型或调用生成。启用 Docker Desktop 后，从以下两种方式中选择一种。启动会提交真实请求，可能消耗订阅额度或积分。
+在仓库根运行 `./docker/start_mv.command --check` 检查本机配置。检查不会验证账户、下载模型或调用生成。启用 Docker Desktop 后，从以下三种方式中选择一种。启动会提交真实请求，可能消耗订阅额度或积分。
 
+- 单独验证音乐权限时，使用仅本机用户可读写的 `.private/music-test` 目录。将待验证的音乐密钥存为 `candidate`，权限设为 600。运行 `./docker/start_mv.command --test-music`。只有 Celery 工作进程挂载此目录。工作室会优先用当前歌词生成一次实际歌曲，可能产生费用。通过时长检查和完整解码后，工作进程才把候选文件改名为 `music-key` 启用。相同任务后续沿用这份音轨。H3 单独使用订阅密钥。该模式与本机配乐互斥，重启仍需带上相同参数。
 - 使用 Apple Silicon 本机配乐时运行 `./docker/start_mv.command --local-music`。需要 uv、FFmpeg 和 FFprobe。首次使用会下载约 28.52 GB 的 [Music 3 MLX 权重](https://huggingface.co/appautomaton/MiniMax-Music3-MLX)。使用独立的预发布推理库，长曲可能提前结束。此模式在宿主机生成配乐后启动容器。相同歌词和音乐风格复用这次生成的音轨。工作进程只能使用预先计算的匹配曲目，改词后需要重新运行启动命令。
 - 运行 `./docker/start_mv.command` 使用云端音乐接口。[M Plan](https://platform.minimax.cn/subscribe/coding-plan) 已停用音乐模型。只有当前凭据能同时通过订阅检查并调用[音乐接口](https://platform.minimax.cn/docs/guides/music-generation)时才可用。工作室不会自动换用按量付费密钥。
 
